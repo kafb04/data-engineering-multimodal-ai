@@ -3,6 +3,7 @@
 Uso:
     uv run python run_pipeline.py                     # todas as etapas
     uv run python run_pipeline.py treino avaliacao    # só as etapas nomeadas
+    uv run python run_pipeline.py robustez            # etapa opcional, só quando nomeada
 
 Cada etapa grava `outputs/execucoes/<etapa>.json` (status, duração, sha256 das entradas e das
 saídas, semente, commit) e `<etapa>.log`. Se uma etapa falha, as que dependem dela não rodam.
@@ -79,6 +80,17 @@ ETAPAS = {
         "externas": [MOABB],
         "saidas": ["outputs/metricas.json", "figuras"],
     },
+    "robustez": {
+        "comando": ["-m", "src.robustez"],
+        "depende_de": ["treino"],
+        "entradas": ["src/robustez.py", "src/train.py", "src/samples.py", "src/ingest.py",
+                     "src/evaluate.py", "data/processed/fact_trial.parquet",
+                     "data/predictions/fact_prediction.parquet"],
+        "externas": [MOABB],
+        "saidas": ["outputs/robustez.json", "figuras/robustez.png"],
+        "semente": SEMENTE,
+        "opcional": True,
+    },
 }
 
 
@@ -145,7 +157,7 @@ def executar(nome):
 
 
 def rodar(selecionadas=()):
-    """Executa as etapas pedidas (todas, se nenhuma) na ordem do DAG e devolve o status de cada uma."""
+    """Executa as etapas pedidas (as não opcionais, se nenhuma) na ordem do DAG e devolve o status."""
     desconhecidas = set(selecionadas) - set(ETAPAS)
     if desconhecidas:
         raise ValueError(f"etapa desconhecida: {sorted(desconhecidas)}. Opções: {list(ETAPAS)}")
@@ -153,7 +165,8 @@ def rodar(selecionadas=()):
     grafo = {nome: etapa["depende_de"] for nome, etapa in ETAPAS.items()}
     ordem = TopologicalSorter(grafo).static_order()
     status = {}
-    for nome in (n for n in ordem if not selecionadas or n in selecionadas):
+    pedidas = selecionadas or [n for n, etapa in ETAPAS.items() if not etapa.get("opcional")]
+    for nome in (n for n in ordem if n in pedidas):
         bloqueio = [d for d in ETAPAS[nome]["depende_de"] if status.get(d, "ok") != "ok"]
         if bloqueio:
             registro = {"etapa": nome, "status": "nao_rodou", "duracao_s": 0,

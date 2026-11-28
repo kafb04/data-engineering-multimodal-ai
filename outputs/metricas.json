@@ -375,6 +375,36 @@
         "sem_ruido": 0.5288,
         "com_ruido": 0.5602
       }
+    },
+    "exemplos_eegnet": {
+      "intenção detectada": {
+        "sample_id": "A09_0train_run_3_t04_intencao",
+        "subject_id": "A09",
+        "class_name": "left_hand",
+        "has_artifact": false,
+        "p_intencao": 1.0
+      },
+      "repouso detectado": {
+        "sample_id": "A08_1test_run_4_t13_repouso",
+        "subject_id": "A08",
+        "class_name": "tongue",
+        "has_artifact": false,
+        "p_intencao": 0.0002
+      },
+      "repouso lido como intenção": {
+        "sample_id": "A09_1test_run_4_t46_repouso",
+        "subject_id": "A09",
+        "class_name": "right_hand",
+        "has_artifact": false,
+        "p_intencao": 0.9999
+      },
+      "intenção perdida": {
+        "sample_id": "A06_0train_run_2_t44_intencao",
+        "subject_id": "A06",
+        "class_name": "right_hand",
+        "has_artifact": true,
+        "p_intencao": 0.0
+      }
     }
   },
   "embeddings": {

@@ -10,7 +10,7 @@ Vale para todo o projeto ([README](README.md)). Os números vêm de
 | **Amostra** | 9 voluntários saudáveis, sem mão dominante registrada | nada garante que o sinal de um paciente com AVC, ELA ou lesão medular se comporte igual |
 | **Laboratório** | tentativas curtas, com hora marcada, pessoa parada e olhando a tela | no uso real a pessoa se mexe, se distrai e decide sozinha quando agir; o acerto tende a ser menor |
 | **Definição de "repouso"** | o repouso é a espera antes da seta, com a cruz na tela | a pessoa pode já estar se preparando; o modelo pode aprender "antes × depois do aviso", não "repouso × intenção" |
-| **Resposta visual à seta** | a seta fica 1,25 s na tela; a janela de intenção começa em 1,5 s | a resposta do cérebro ao sumiço da seta dura algumas centenas de milissegundos e pode entrar no começo da janela; parte do acerto do EEGNet pode vir daí, e isso não foi medido |
+| **Resposta visual à seta** | a seta fica 1,25 s na tela; a janela de intenção começa em 1,5 s | **testado:** com a janela de 2,0 a 3,5 s, o EEGNet vai de 0,86 a 0,84 (diferença não significativa) e o CSP + LDA sobe nas 9 pessoas; a resposta ao sumiço da seta não explica o acerto |
 | **Sinais que não são intenção** | piscadas, movimento dos olhos e atenção à tela aparecem no EEG | os eletrodos dos olhos ficaram fora, mas o efeito nos eletrodos da cabeça não foi medido |
 | **Marcação de ruído** | feita pelos autores do conjunto, não refeita aqui | os testes de qualidade olham as tabelas, não o sinal: um eletrodo ruim passaria |
 | **Quarentena desigual** | A06 perde 24,7% das tentativas; A01, 3,8% | o treino tem menos dados de quem tem mais ruído, e as classes deixam de ser exatamente equilibradas |
@@ -24,8 +24,9 @@ Vale para todo o projeto ([README](README.md)). Os números vêm de
 - **Os testes estatísticos têm pouca força.** Com 9 pessoas, o menor p possível no Wilcoxon é 0,004;
   só diferenças que aparecem em quase todas as pessoas chegam a ser significativas. Diferenças
   pequenas (por movimento imaginado, por ruído) não seriam detectadas.
-- **Uma semente.** Cada modelo foi treinado uma vez por rodada (semente 42). Outra semente daria
-  números um pouco diferentes; essa variação não foi medida.
+- **Três sementes, uma configuração.** O EEGNet foi treinado com as sementes 42, 43 e 44: área
+  média de 0,856 a 0,881, e nenhuma pessoa varia mais de 0,06. Outras escolhas (filtro, tamanho da
+  janela, arquitetura) não foram variadas.
 - **O corte 0,5 não serve para todos.** A área ROC não depende do corte, mas a acurácia sim: no
   CSP + LDA, o mesmo corte faz uma pessoa receber "intenção" em quase tudo e outra quase nunca. Uso
   real exigiria calibrar o corte em cada pessoa.
@@ -41,10 +42,10 @@ Vale para todo o projeto ([README](README.md)). Os números vêm de
 
 | não se pode dizer que... | por quê |
 |---|---|
-| o modelo detecta intenção **motora** | ele separa "antes" de "depois" da seta; resposta visual, atenção e expectativa também mudam nesse intervalo, e não foi feita análise de quais eletrodos ou ritmos pesam na decisão |
+| o modelo detecta intenção **motora** | a resposta visual à seta foi descartada (janela mais tardia), mas atenção e expectativa também mudam depois da seta, e não foi feita análise de quais eletrodos ou ritmos pesam na decisão |
 | o método serve para pacientes ou para uso clínico | só há voluntários saudáveis, em laboratório, com o momento da tentativa marcado pela tela |
 | o modelo funciona bem em qualquer pessoa nova | a área vai de 0,72 a 0,96 entre as 9; com tão poucas pessoas, a faixa real pode ser maior |
-| o EEGNet é melhor que o CSP + LDA em geral | ganhou nas 9 pessoas, mas com uma configuração de cada (filtro, janela, semente); outra configuração do CSP + LDA não foi testada |
+| o EEGNet é melhor que o CSP + LDA em geral | ganhou nas 9 pessoas e com 3 sementes, mas com um filtro e uma arquitetura; outra configuração do CSP + LDA (mais filtros, outra faixa) não foi testada |
 | o CBraMod não serve para esta tarefa | só foi testado congelado e com votação de vizinhos; com ajuste fino o resultado pode ser outro |
 | não há vazamento nenhum | a pessoa de teste nunca entra no treino e não há trechos copiados; outros caminhos, como a ordem das tentativas, não foram testados |
 | o sinal identifica uma pessoa | 25,4% dos vizinhos são da mesma pessoa (acaso: 11,1%): é um indício de "impressão digital", não um teste de reidentificação |

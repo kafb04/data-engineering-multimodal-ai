@@ -107,6 +107,11 @@ class TestOrquestrador(unittest.TestCase):
         etapas = {"a": self.etapa("pass"), "b": self.etapa("pass", ["a"])}
         self.assertEqual(self.rodar(etapas, ["b"])[0], {"b": "ok"})
 
+    def test_opcional_so_quando_pedida(self):
+        etapas = {"a": self.etapa("pass"), "b": {**self.etapa("pass", ["a"]), "opcional": True}}
+        self.assertEqual(self.rodar(etapas)[0], {"a": "ok"})
+        self.assertEqual(self.rodar(etapas, ["b"])[0], {"b": "ok"})
+
     def test_etapa_desconhecida(self):
         with self.assertRaises(ValueError):
             self.rodar({"a": self.etapa("pass")}, ["x"])

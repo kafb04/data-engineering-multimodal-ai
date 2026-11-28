@@ -1,17 +1,17 @@
 {
   "etapa": "avaliacao",
   "status": "ok",
-  "inicio": "2026-11-25T16:55:24",
-  "duracao_s": 15.1,
+  "inicio": "2026-11-26T01:35:26",
+  "duracao_s": 28.8,
   "comando": "python -m src.evaluate",
   "depende_de": [
     "testes_predicoes",
     "embeddings"
   ],
   "entradas": {
-    "src/evaluate.py": "sha256:0ba3f493f8fa00444ccaeb99ad4e81abe696f5a9c11ffc353b060a6d41dc87fd",
-    "src/samples.py": "sha256:154509fa344c89e7b6503e02d033a6185cdda98916a163ebb7d43b84a0ad76eb",
-    "src/ingest.py": "sha256:7798b6d2ff6288919b36340c8f94c34dd8ba9d7359eec6091d4a9f97c5e554b2",
+    "src/evaluate.py": "sha256:fb48279e389c78d0dbc8670bf6f5068bae7b542fb19baf464ab8ced3178bbab0",
+    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
+    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
     "data/processed/dim_class.parquet": "sha256:888ffd984c809fad815d4de2cf136729a8f7cbe8fb9b7b103fdff47ee9760506",
     "data/processed/dim_run.parquet": "sha256:1f0bdd08c5f9048302bd75f1486777769d7383fab3a6c634cebe82ff4caccdba",
     "data/processed/dim_session.parquet": "sha256:4d1eb7bce3fc2f9fab84338a7c1d26868f0337275e024f10ac96795596f4c1ec",
@@ -28,18 +28,20 @@
     "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)"
   ],
   "saidas": {
-    "outputs/metricas.json": "sha256:2e69edd6000155dad98dec1573c60ce299c0e1b2436c844483b7bac3d3a60a84",
+    "outputs/metricas.json": "sha256:b9b3624fbec2d69f43e35dac64fc5819501387bb132c7306aa9116e23caa7f3a",
     "figuras/auc_por_pessoa.png": "sha256:c961cfbcb418e3a44e0b264fe21bfaee64946804241d0ac6373fa0c6f4995416",
     "figuras/curvas_treino.png": "sha256:1f763e9ccf8aac3e1ef547ceaddf2278abb0727f51181433bb434885195e94cf",
     "figuras/distribuicao_classes.png": "sha256:bf59d0b434c350870d4e40fa2000754611b5ae0f3bd322ac5e7de5db14d2a80e",
+    "figuras/exemplos_acertos_erros.png": "sha256:03e4df2cc2d6d0ed683d562f1d2c6cf366218d054efc4b441f5607939d47c91d",
     "figuras/matriz_confusao.png": "sha256:8d60bf07e8fc6b7920f0a605264bf4f1fa5ca39dd8dc14c6d7ab5209d74af21d",
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d",
+    "figuras/robustez.png": "sha256:85a99a14ac53be2021ecc819a5c1299cbde684b67211651f8fe6971ee7d95c00",
     "figuras/semelhanca_vizinhos.png": "sha256:9c9b435b378c59ba82cc23cea33736ee862c05885724418b49cb2a1c036fcd16",
     "figuras/sinal_c3_cz_c4.png": "sha256:64729ab0419502f407077fbafd25ff993a2e0aa61ef61cc213be146ededaf5ae",
     "figuras/tsne.png": "sha256:6306fa86f9fe907bdc39a8bebd69a294600890ce0e33380fb77cfeb497fe5768"
   },
   "semente": null,
-  "commit": "86442f3+alteracoes",
+  "commit": "a999285+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

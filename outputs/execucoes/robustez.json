@@ -1,0 +1,30 @@
+{
+  "etapa": "robustez",
+  "status": "ok",
+  "inicio": "2026-11-25T20:14:31",
+  "duracao_s": 12698.0,
+  "comando": "python -m src.robustez",
+  "depende_de": [
+    "treino"
+  ],
+  "entradas": {
+    "src/robustez.py": "sha256:d6216ad0bca3d922c1f96e11422ae4703fa6a0c6ea1f362aa84ec976f3ca413a",
+    "src/train.py": "sha256:f760d48279c18a4abf7bffc7e94c0edfa27b2211b8f203ec0c141c6640e3c6ed",
+    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
+    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "src/evaluate.py": "sha256:92478158b77189fc47b1f41bb49125072ed0f58cec0b65fc2bbf3197c38b1a53",
+    "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0",
+    "data/predictions/fact_prediction.parquet": "sha256:ff7c2bc5a6c9e693ce32284fca7b701c36efadc59605405edb55288b261c83d4"
+  },
+  "entradas_externas": [
+    "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)"
+  ],
+  "saidas": {
+    "outputs/robustez.json": "sha256:06c66a7b9876a4ccae0f52a4c457836a66563ac3f1179affe5b9529a0ef8d62b",
+    "figuras/robustez.png": "sha256:85a99a14ac53be2021ecc819a5c1299cbde684b67211651f8fe6971ee7d95c00"
+  },
+  "semente": 42,
+  "commit": "a999285+alteracoes",
+  "python": "3.12.13",
+  "sistema": "Windows-11-10.0.26200-SP0"
+}

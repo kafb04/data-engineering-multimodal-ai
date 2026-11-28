@@ -1,15 +1,15 @@
 {
   "etapa": "testes_predicoes",
   "status": "ok",
-  "inicio": "2026-11-25T16:54:59",
-  "duracao_s": 24.6,
+  "inicio": "2026-11-26T01:35:17",
+  "duracao_s": 9.6,
   "comando": "python -m dbt.cli.main test --select source:predictions --project-dir dbt --profiles-dir dbt",
   "depende_de": [
     "treino"
   ],
   "entradas": {
     "dbt/models/gold_valid_trials.sql": "sha256:1bb6917f135a71462603a5b5ba3adabdf5516b67de6c072fa9d65627d59b6140",
-    "dbt/models/schema.yml": "sha256:b232064b8549360edf624b8669bdfc37d86be9d565626bcce652596e22b1e8e2",
+    "dbt/models/schema.yml": "sha256:cf2a968a9bd4fafa163c8a0e64225175e822ff07605685964fa5a84bc216730d",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0",
     "data/predictions/fact_prediction.parquet": "sha256:ff7c2bc5a6c9e693ce32284fca7b701c36efadc59605405edb55288b261c83d4",
     "data/predictions/training_history.parquet": "sha256:a48d60c87449420972d7030ed3375f5dbc0c765d3e38bef237b2ccaa9e3afca8"
@@ -17,7 +17,7 @@
   "entradas_externas": [],
   "saidas": {},
   "semente": null,
-  "commit": "86442f3+alteracoes",
+  "commit": "a999285+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

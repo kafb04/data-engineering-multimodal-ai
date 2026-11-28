@@ -1,7 +1,7 @@
 """Métricas e figuras do projeto, lidas das saídas já gravadas (nada é treinado aqui).
 
 A unidade de avaliação é a pessoa: cada métrica é calculada na pessoa de teste de cada fold e
-resumida entre as 9. Grava `outputs/metricas.json` e as figuras em `figuras/`.
+resumida entre as 9. Grava `outputs/metricas.json` e 8 figuras em `figuras/`.
 
 Uso: `python -m src.evaluate`.
 """
@@ -35,6 +35,8 @@ TABLES = {**dict.fromkeys(SILVER, "processed"), "gold_valid_trials": "gold",
           "fact_prediction": "predictions", "training_history": "predictions",
           "fact_embedding": "embeddings", "fact_neighbor": "embeddings"}
 PALETTE = ["#4C78A8", "#F58518", "#54A24B", "#B279A2"]
+CHANNELS = ["C3", "Cz", "C4"]
+CLASS_PT = {"left_hand": "mão esquerda", "right_hand": "mão direita", "feet": "pés", "tongue": "língua"}
 
 COMPLETENESS = " UNION ALL ".join(
     f"SELECT '{table}' AS tabela, column_name AS campo, 1 - null_percentage / 100 AS completude "
@@ -173,6 +175,16 @@ def section_modelos(scores, history, pred):
     }
 
 
+def examples(pred):
+    """Os trechos em que o EEGNet mais acertou e mais errou, um de cada tipo."""
+    g = pred[pred["model"] == "eegnet"]
+    rest, intention = g[g["y_true"] == 0], g[g["y_true"] == 1]
+    return {"intenção detectada": intention.nlargest(1, "p_intencao").iloc[0],
+            "repouso detectado": rest.nsmallest(1, "p_intencao").iloc[0],
+            "repouso lido como intenção": rest.nlargest(1, "p_intencao").iloc[0],
+            "intenção perdida": intention.nsmallest(1, "p_intencao").iloc[0]}
+
+
 def section_embeddings(emb, nb):
     """Vizinhos da mesma pessoa e da mesma tentativa contam fora da outra metade da tentativa."""
     everyone, train = nb[nb["pool"] == "todos"], nb[nb["pool"] == "treino"]
@@ -207,6 +219,33 @@ def fig_sinal():
                                                    show=False, show_scrollbars=False)
     fig.suptitle("A01, eletrodos C3, Cz e C4", y=1.01)
     save(fig, "sinal_c3_cz_c4.png")
+
+
+def fig_exemplos(chosen, con):
+    """C3, Cz e C4 da tentativa inteira (filtro 4–38 Hz) dos trechos de `examples`."""
+    trials = con.sql("SELECT trial_id, session_id, run_id, onset_s FROM fact_trial").df().set_index("trial_id")
+    fig, axes = plt.subplots(len(chosen), 1, figsize=(10, 2.3 * len(chosen)), sharex=True)
+    for ax, (title, row) in zip(axes, chosen.items()):
+        trial = trials.loc[row["trial_id"]]
+        recordings = MOABBDataset(dataset_name=DATASET_NAME, subject_ids=[int(row["subject_id"][1:])]).datasets
+        raw = next(r.raw for r in recordings if r.description["session"] == trial["session_id"]
+                   and f"run_{r.description['run']}" == trial["run_id"])
+        segment = (raw.copy().pick(CHANNELS).load_data().filter(4.0, 38.0)
+                   .crop(trial["onset_s"] - 1.5, trial["onset_s"] + 3.0))
+        times = segment.times - 1.5
+        for offset, (channel, values) in enumerate(zip(CHANNELS, segment.get_data() * 1e6)):
+            ax.plot(times, values - 40 * offset, lw=0.7, color="black")
+            ax.text(-1.62, -40 * offset, channel, ha="right", va="center", fontsize=8)
+        for (start, end), window, color in [((-1.5, 0.0), "repouso", PALETTE[0]),
+                                            ((1.5, 3.0), "intencao", PALETTE[1])]:
+            ax.axvspan(start, end, color=color, alpha=0.35 if window == row["window"] else 0.08)
+        ax.axvline(0, color="gray", ls="--", lw=1)
+        ax.set(yticks=[], title=f"{title}: {row['subject_id']}, {CLASS_PT[row['class_name']]}, "
+                                f"saída do EEGNet {row['p_intencao']:.2f}".replace(".", ","))
+        ax.title.set_fontsize(10)
+    axes[-1].set_xlabel("segundos desde a seta (azul: repouso; laranja: intenção; forte: trecho avaliado)")
+    fig.tight_layout()
+    save(fig, "exemplos_acertos_erros.png")
 
 
 def fig_classes(dados):
@@ -299,6 +338,10 @@ def main():
     metrics = {"dados": section_dados(con), "divisao": section_divisao(con),
                "modelos": section_modelos(scores, history, pred),
                "embeddings": section_embeddings(emb, nb)}
+    chosen = examples(pred)
+    metrics["modelos"]["exemplos_eegnet"] = {
+        title: row[["sample_id", "subject_id", "class_name", "has_artifact", "p_intencao"]].to_dict()
+        for title, row in chosen.items()}
     (OUT_DIR / "metricas.json").write_text(
         json.dumps(to_json(metrics), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -309,9 +352,10 @@ def main():
     fig_confusao(pred)
     fig_tsne(emb)
     fig_vizinhos(nb)
+    fig_exemplos(chosen, con)
     auc = scores["auc"].groupby("model").mean()
     print("área ROC média entre pessoas: " + ", ".join(f"{MODELS[m]} {auc[m]:.3f}" for m in MODELS))
-    print("-> outputs/metricas.json e 7 figuras em figuras/", flush=True)
+    print("-> outputs/metricas.json e 8 figuras em figuras/", flush=True)
 
 
 if __name__ == "__main__":

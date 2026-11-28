@@ -24,10 +24,10 @@ uv run python run_pipeline.py       # roda tudo, do download dos dados às figur
 
 | requisito | detalhe |
 |---|---|
-| Sistema | Windows, Linux ou macOS. Só precisa do [uv](https://docs.astral.sh/uv/); sem Docker |
+| Sistema | Windows 11 (onde foi testado). Só precisa do [uv](https://docs.astral.sh/uv/); sem Docker |
 | Hardware | só CPU (sem placa de vídeo) |
 | Internet | na primeira execução: ~750 MB de sinal (MOABB, em `~/mne_data`) e os pesos do CBraMod (Hugging Face) |
-| Tempo | cerca de 1 h em um computador comum (o treino leva de 47 a 54 min), mais o download na primeira vez |
+| Tempo | cerca de 1 h em um computador comum (o treino leva de 47 a 64 min), mais o download na primeira vez |
 
 **Sem rodar nada**, os resultados já estão no repositório: modelos treinados (`models/`), predições
 e tabelas (`data/`), números ([`outputs/metricas.json`](outputs/metricas.json)), figuras
@@ -80,8 +80,9 @@ a área do movimento). À direita, as 4 classes, equilibradas.
 
 | item | resumo |
 |---|---|
-| **Entrada** | 22 eletrodos × 4 s (1.000 medições), com foco em C3, Cz e C4 e nos ritmos mu (8–12 Hz) e beta (13–30 Hz) |
-| **Alvo** | qual movimento a pessoa imagina |
+| **Uso original** | 22 eletrodos × 4 s (1.000 medições) → qual dos 4 movimentos a pessoa imagina |
+| **Uso neste projeto** | dois trechos de 1,5 s de cada tentativa (antes e depois da seta) → **repouso × intenção**; o movimento imaginado fica só para a análise de erros |
+| **Onde está a informação** | C3, Cz e C4 e os ritmos mu (8–12 Hz) e beta (13–30 Hz), que caem quando a pessoa imagina um movimento |
 | **Métodos conhecidos** | CSP + LDA, classificadores de Riemann e redes neurais (EEGNet, ShallowConvNet), todos no [braindecode](https://braindecode.org/) |
 
 ### Dados abertos (FAIR)
@@ -253,7 +254,17 @@ modelos que nunca viram o seu sinal. Gerado por [`src/train.py`](src/train.py).
 | **Ideia** | 6 filtros espaciais que mais separam as classes pela potência do sinal (CSP) + regra linear (LDA) | rede convolucional compacta, feita para EEG |
 | **Entrada** | 22 eletrodos, filtro 4–38 Hz, 128 medições por segundo | o mesmo sinal, com z-score |
 | **Treino** | ajuste direto | 40 épocas; guarda a época de maior área ROC na validação |
-| **Papel** | referência clássica de interfaces cérebro-computador | rede pequena, treina em CPU (9 rodadas em menos de 1 h) |
+| **Papel** | referência clássica de interfaces cérebro-computador | rede pequena, treina em CPU (9 rodadas em cerca de 1 h) |
+| **Referência** | Ramoser et al., 2000, [doi:10.1109/86.895946](https://doi.org/10.1109/86.895946); `mne` 1.12.1 (CSP) e `scikit-learn` 1.9.1 (LDA) | Lawhern et al., 2018, [doi:10.1088/1741-2552/aace8c](https://doi.org/10.1088/1741-2552/aace8c); `braindecode` 1.8.1 |
+| **Saída** | probabilidade de intenção por trecho, em [`fact_prediction`](#esquema-estrela) | a mesma |
+
+| pré-processamento | por quê |
+|---|---|
+| Filtro 4–38 Hz | mantém mu e beta, onde a imaginação do movimento aparece; tira a deriva lenta e a rede elétrica (50 Hz) |
+| 128 medições por segundo | a taxa do artigo do EEGNet; nada acima de 38 Hz precisa de mais |
+| Trechos de 1,5 s, iguais nas duas classes | o modelo não pode separar as classes pela duração; 1,5 s cabe antes da seta (fixação) e na imaginação |
+| z-score com média e desvio do treino | põe os eletrodos na mesma escala sem olhar a pessoa de teste |
+| Tentativas com ruído fora do treino e da validação, mas no teste | o modelo aprende com sinal limpo e é cobrado no sinal real, com ruído |
 
 | cuidado | como |
 |---|---|
@@ -299,12 +310,47 @@ estão na diagonal.
 - **Nem o movimento nem o ruído pesam:** o EEGNet detecta de 82% a 86% das intenções de cada
   movimento imaginado e acerta 77,0% dos trechos sem ruído e 75,5% dos com ruído.
 
+### Resultado 4 — Exemplos de acertos e erros
+
+<img src="figuras/exemplos_acertos_erros.png" width="720" alt="Sinal de C3, Cz e C4 nos trechos em que o EEGNet mais acertou e mais errou">
+
+Os quatro trechos em que o EEGNet teve mais certeza, certo ou errado (lista em
+`outputs/metricas.json`, chave `exemplos_eegnet`). Cada linha mostra a tentativa inteira; a faixa
+forte é o trecho que o modelo avaliou.
+
+- **Os dois extremos vêm da mesma pessoa:** a intenção mais clara e o repouso mais confundido são
+  da A09, a pior pessoa no teste (área 0,72). No repouso errado, o sinal já oscila forte antes da
+  seta; para o modelo, isso parece intenção.
+- **A intenção perdida é uma tentativa marcada com ruído** (A06): um desvio grande perto de 1,4 s
+  invade o começo do trecho. Os autores marcaram esse ruído, e por isso a tentativa ficou fora do
+  treino, mas entra no teste.
+- **O acerto mais seguro de repouso** (A08) tem sinal regular nos três eletrodos, sem mudança entre
+  antes e depois da seta.
+
+### Resultado 5 — O resultado não depende da semente nem da resposta visual à seta
+
+<img src="figuras/robustez.png" width="720" alt="Área ROC do EEGNet com 3 sementes e dos dois modelos com a janela de intenção mais tardia">
+
+Duas checagens ([`src/robustez.py`](src/robustez.py), etapa opcional `robustez`) repetem as 9 rodadas:
+
+| checagem | por quê | resultado |
+|---|---|---|
+| **Outras sementes** (43 e 44) | cada treino começa de pesos aleatórios | área média do EEGNet de 0,856 (semente 42), 0,861 e 0,881; nenhuma pessoa varia mais de 0,06 entre sementes |
+| **Janela de intenção mais tardia** (2,0 a 3,5 s) | a seta some 1,25 s depois de aparecer, e a resposta visual a isso cai no começo da janela original (1,5 s) | EEGNet: 0,86 → 0,84, diferença não significativa (Wilcoxon, p = 0,10). CSP + LDA: 0,675 → 0,698, **subiu nas 9 pessoas** (p = 0,004) |
+
+- **A semente original foi a de menor área:** o número reportado é conservador.
+- **A resposta visual não explica o acerto:** começando 750 ms depois de a seta sumir, o EEGNet
+  mantém a área e o CSP + LDA, que mede a potência do sinal em filtros espaciais, melhora em todas
+  as pessoas. A informação que separa as classes dura toda a imaginação do movimento; não é um pico
+  logo depois da seta.
+
 ### Resposta
 
 **Sim, com ressalvas.** O EEGNet separa repouso de intenção em pessoas que nunca viu (área 0,86 em
-média), e a pior pessoa ainda fica em 0,72. Mas a variação entre pessoas é grande (0,72 a 0,96), e o
-que o modelo aprendeu é "antes × depois da seta": parte disso pode ser resposta visual ou de
-atenção, não intenção motora (ver [LIMITACOES.md](LIMITACOES.md)).
+média), e a pior pessoa ainda fica em 0,72. O resultado se mantém com outras sementes e com uma
+janela que começa depois da resposta visual à seta. Mas a variação entre pessoas é grande (0,72 a
+0,96), e o que o modelo aprendeu é "antes × depois da seta": atenção e expectativa também mudam
+nesse intervalo (ver [LIMITACOES.md](LIMITACOES.md)).
 
 **Mudança desde as Aulas 04 e 05:** antes havia uma única divisão (treino A01–A05, teste A08–A09) e
 o EEGConformer chegava a 0,60. Nas mesmas duas pessoas, o EEGNet chega a 0,84 (A08) e 0,72 (A09).
@@ -330,6 +376,9 @@ flowchart LR
 ```
 
 - **Embedding:** lista de números que resume o trecho. Trechos parecidos têm embeddings próximos (**vizinhos**).
+- **CBraMod:** Wang et al., ICLR 2025, [arXiv:2412.07236](https://arxiv.org/abs/2412.07236), pesos
+  `braindecode/cbramod-pretrained` (commit `584cdc4`). O trecho é preparado como no pré-treino:
+  200 medições por segundo, filtro 0,3–75 Hz e janelas de 1 s.
 - **Congelado:** os pesos não mudam, então mede só o que o modelo já sabia do pré-treino, feito sem estes dados.
 - **Duas buscas exatas por cosseno** ([`src/embed.py`](src/embed.py)): cada trecho contra **todos** os
   outros (cópias e peso da pessoa) e cada trecho da pessoa de teste contra os trechos sem ruído das
@@ -413,7 +462,8 @@ flowchart LR
 | `treino` | `python -m src.train` | sinal, `fact_trial` | `models/eegnet_*.pt`, `data/predictions/` | `qualidade` |
 | `testes_predicoes` | `dbt test --select source:predictions` | `data/predictions/`, `fact_trial` | 15 testes | `treino` |
 | `embeddings` | `python -m src.embed` | sinal, `fact_trial`, pesos do CBraMod | `data/embeddings/`, `figuras/pares_vizinhos.png` | `qualidade` |
-| `avaliacao` | `python -m src.evaluate` | tabelas das camadas Prata e Ouro, predições, vizinhos | `outputs/metricas.json`, 7 figuras | `testes_predicoes`, `embeddings` |
+| `avaliacao` | `python -m src.evaluate` | tabelas das camadas Prata e Ouro, predições, vizinhos | `outputs/metricas.json`, 8 figuras | `testes_predicoes`, `embeddings` |
+| `robustez` (opcional) | `python -m src.robustez` | sinal, `fact_trial`, `fact_prediction` | `outputs/robustez.json`, `figuras/robustez.png` | `treino` |
 
 Os 39 testes do dbt rodam em dois momentos: os das tabelas de entrada **antes** de treinar (dado
 ruim não chega ao modelo) e os da tabela de predições **depois**, porque ela só existe após o treino.
@@ -426,6 +476,7 @@ do orquestrador: **coordena** (ordem e falhas) e **registra** (o que rodou, com 
 ```powershell
 uv run python run_pipeline.py                        # tudo, na ordem do DAG
 uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomeadas
+uv run python run_pipeline.py robustez              # etapa opcional (~2,5 h), só quando nomeada
 ```
 
 | função | como |
@@ -436,7 +487,45 @@ uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomea
 | Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída |
 
 **Por que não Airflow ou Dagster:** são 6 etapas em lote, rodadas uma vez, em uma máquina. Agenda,
-retentativas e painel não seriam usados, e o Airflow exigiria Linux ou Docker.
+retentativas e painel não seriam usados, e o Airflow não roda direto no Windows (exigiria Docker).
+
+### Painel ao vivo
+
+```powershell
+uv run python painel.py    # e abrir http://localhost:8000
+```
+
+Uma página ([`painel.html`](painel.html)) funciona como painel de controle do pipeline. Em cima, o
+DAG desenhado a partir do próprio `run_pipeline.py`; embaixo, um painel por etapa, na cor da caixa,
+com a luz de estado, a duração, o resultado (tentativas, testes do dbt aprovados, predições,
+embeddings, área ROC) e as figuras que mostram esse resultado. Ao abrir, tudo vem da última execução
+registrada em `outputs/execucoes/`. A avaliação desenha a maioria das figuras, mas cada uma fica no
+painel da etapa que produziu o dado:
+
+| painel | figuras |
+|---|---|
+| `ingestao` | o sinal lido (C3, Cz, C4), tentativas por classe |
+| `qualidade`, `testes_predicoes` | nenhuma: o resultado são os testes do dbt |
+| `treino` | curvas de treino |
+| `embeddings` | pares de vizinhos, t-SNE, semelhança entre vizinhos |
+| `avaliacao` | área ROC por pessoa, matriz de confusão, acertos e erros |
+| `robustez` | sementes e janela tardia |
+
+Passar o mouse numa figura acende no DAG a etapa de origem (contorno cheio) e a que a desenhou
+(tracejado). Clicar numa etapa destaca o painel dela e mostra ao lado o que ela lê, o que grava e o
+último registro, com os `sha256`.
+
+O painel também comanda o orquestrador. As etapas a rodar são escolhidas no topo: **Completa** (as 6
+etapas), **Sem treino** (o padrão, de 7 a 11 min, usando os modelos já gravados em `models/`), **A
+partir de…** (a etapa escolhida e tudo o que depende dela) ou marcando a caixa de cada painel, o que
+inclui a `robustez`. As etapas fora da escolha usam as saídas já gravadas. **Rodar** chama
+`run_pipeline.py` com essas etapas: a etapa em execução pulsa, os dados correm pelas setas e cada
+figura aparece no seu painel no momento em que é gravada. **Parar** encerra o orquestrador e a etapa
+em andamento, que fica como interrompida. O servidor ([`painel.py`](painel.py)) usa só a biblioteca
+padrão e atende apenas em `localhost`.
+
+Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para manter o registro da execução
+completa abaixo: `git restore outputs/execucoes`.
 
 ### Testes do código
 
@@ -444,28 +533,31 @@ retentativas e painel não seriam usados, e o Airflow exigiria Linux ou Docker.
 uv run python -m unittest -v
 ```
 
-13 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
+14 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
 (cada pessoa testada uma vez, sem sobreposição), a correção de Holm, a montagem da tabela fato e a
 marcação de ruído, e o orquestrador (falha bloqueia só as dependentes, saída ausente ou antiga conta
-como falha, DAG válido). Rodam em 2 s.
+como falha, etapa opcional só roda quando pedida, DAG válido). Rodam em 3 s.
 
 ### Registro de uma execução completa
 
-Execução do zero em 25/11/2026 (Windows 11, Python 3.12.13, só CPU), com as pastas `data/`,
-`models/`, `figuras/` e `outputs/` apagadas antes (o sinal e os pesos do CBraMod já estavam no
-cache). Fica em [`outputs/execucoes/`](outputs/execucoes/):
+Execução do zero em 26/11/2026 (Windows 11, Python 3.12.13, só CPU), com `data/`, `models/`,
+`figuras/` e `outputs/metricas.json` apagados antes (o sinal e os pesos do CBraMod já estavam no
+cache; os resultados da etapa opcional `robustez` foram mantidos). Fica em
+[`outputs/execucoes/`](outputs/execucoes/):
 
 | etapa | status | início | duração |
 |---|---|---|---|
-| `ingestao` | ok | 15:56:18 | 1 min 02 s |
-| `qualidade` | ok | 15:57:21 | 11 s |
-| `treino` | ok | 15:57:32 | 54 min 15 s |
-| `embeddings` | ok | 16:51:48 | 3 min 11 s |
-| `testes_predicoes` | ok | 16:54:59 | 25 s |
-| `avaliacao` | ok | 16:55:24 | 15 s |
+| `ingestao` | ok | 00:26:26 | 1 min 11 s |
+| `qualidade` | ok | 00:27:37 | 11 s |
+| `treino` | ok | 00:27:48 | 1 h 03 min 56 s |
+| `embeddings` | ok | 01:31:44 | 3 min 32 s |
+| `testes_predicoes` | ok | 01:35:17 | 10 s |
+| `avaliacao` | ok | 01:35:26 | 29 s |
+| `robustez` (opcional, rodada à parte em 25/11) | ok | 20:14:31 | 3 h 31 min 38 s |
 
-**Reproduziu a execução anterior do zero (no mesmo dia):** as 27 áreas ROC (3 modelos × 9 pessoas),
-as épocas escolhidas e as métricas dos embeddings são iguais.
+**Reproduziu as execuções anteriores byte a byte:** as predições, os modelos, `metricas.json` e as
+figuras saíram idênticos aos da execução de 25/11. O campo `commit` dos registros diz
+`a999285+alteracoes`: o código rodado ainda não estava em um commit.
 
 **Teste de falha:** coberto pelos testes do código (`test_falha_bloqueia_so_as_dependentes`): com
 uma etapa saindo com erro, ela fica `falhou`, a que depende dela fica `nao_rodou` (motivo:
@@ -490,6 +582,6 @@ FROM read_json_auto('outputs/execucoes/*.json') ORDER BY inicio;
 
 ### Limitações
 
-- **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 50 min em CPU.
+- **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 1 h em CPU.
 - **Etapas em sequência:** `treino` e `embeddings` poderiam rodar em paralelo; o ganho seria de ~3 min.
 - **Reprodução exata só no mesmo ambiente:** ver [LIMITACOES.md](LIMITACOES.md).

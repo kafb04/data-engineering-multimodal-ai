@@ -1,16 +1,16 @@
 {
   "etapa": "embeddings",
   "status": "ok",
-  "inicio": "2026-11-25T16:51:48",
-  "duracao_s": 191.2,
+  "inicio": "2026-11-26T01:31:44",
+  "duracao_s": 212.2,
   "comando": "python -m src.embed",
   "depende_de": [
     "qualidade"
   ],
   "entradas": {
-    "src/embed.py": "sha256:a4312a22cfad762e6ca31dc0a1f0a2c20845aff5c6dc19aafd0388714d268043",
-    "src/samples.py": "sha256:154509fa344c89e7b6503e02d033a6185cdda98916a163ebb7d43b84a0ad76eb",
-    "src/ingest.py": "sha256:7798b6d2ff6288919b36340c8f94c34dd8ba9d7359eec6091d4a9f97c5e554b2",
+    "src/embed.py": "sha256:0caceb81fed9df0bb21feba1a4762cc158b122ef4615bb2cd16db652fbd4d7fb",
+    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
+    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
   },
   "entradas_externas": [
@@ -24,7 +24,7 @@
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d"
   },
   "semente": 42,
-  "commit": "86442f3+alteracoes",
+  "commit": "a999285+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

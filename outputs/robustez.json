@@ -1,0 +1,65 @@
+{
+  "eegnet_sementes": {
+    "auc_media_por_semente": {
+      "semente_42": 0.8563,
+      "semente_43": 0.861,
+      "semente_44": 0.8813
+    },
+    "desvio_entre_sementes_por_pessoa": {
+      "A01": 0.0183,
+      "A02": 0.0219,
+      "A03": 0.0061,
+      "A04": 0.0093,
+      "A05": 0.0283,
+      "A06": 0.0213,
+      "A07": 0.0168,
+      "A08": 0.0085,
+      "A09": 0.008
+    },
+    "maior_amplitude_entre_sementes": 0.0555
+  },
+  "janela_tardia": {
+    "csp_lda": {
+      "janela": [
+        2.0,
+        3.5
+      ],
+      "auc_media_original": 0.6749,
+      "auc_media_tardia": 0.6976,
+      "auc_por_pessoa_tardia": {
+        "A01": 0.6421,
+        "A02": 0.7092,
+        "A03": 0.8109,
+        "A04": 0.6908,
+        "A05": 0.5858,
+        "A06": 0.7333,
+        "A07": 0.8858,
+        "A08": 0.6199,
+        "A09": 0.6009
+      },
+      "pessoas_que_cairam": 0,
+      "wilcoxon_p": 0.0039
+    },
+    "eegnet": {
+      "janela": [
+        2.0,
+        3.5
+      ],
+      "auc_media_original": 0.8563,
+      "auc_media_tardia": 0.8369,
+      "auc_por_pessoa_tardia": {
+        "A01": 0.8081,
+        "A02": 0.8082,
+        "A03": 0.9057,
+        "A04": 0.9331,
+        "A05": 0.891,
+        "A06": 0.8075,
+        "A07": 0.8663,
+        "A08": 0.8458,
+        "A09": 0.6665
+      },
+      "pessoas_que_cairam": 6,
+      "wilcoxon_p": 0.0977
+    }
+  }
+}

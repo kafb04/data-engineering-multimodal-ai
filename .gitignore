@@ -15,3 +15,6 @@ data/embeddings/embedding_vectors.parquet
 # só o README vai para o git
 *.md
 !/README.md
+
+# configuração local do Claude Code
+.claude/

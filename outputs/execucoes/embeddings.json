@@ -1,21 +1,21 @@
 {
   "etapa": "embeddings",
   "status": "ok",
-  "inicio": "2026-11-30T23:56:45",
-  "duracao_s": 178.5,
-  "comando": "python -m src.embed",
+  "inicio": "2026-12-01T10:45:03",
+  "duracao_s": 138.1,
+  "comando": "python -m pipeline.embeddings",
   "depende_de": [
     "qualidade"
   ],
   "entradas": {
-    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
-    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
-    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "pipeline/embeddings.py": "sha256:f11d181895a5f94bb556398af27482d51ba0136e454c6deab3f60074463ad075",
+    "pipeline/amostras.py": "sha256:a8df337c07ff75c8ec62cdb3178d8f8af929653d764b334229645033ec2a6ee7",
+    "pipeline/ingestao.py": "sha256:5fed6fb58d830a2232ae2904d399fd45c68584a94a65262261f90a78b479c915",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
   },
   "entradas_externas": [
     "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)",
-    "Hugging Face braindecode/cbramod-pretrained (commit fixo em src/embed.py)"
+    "Hugging Face braindecode/cbramod-pretrained (commit fixo em pipeline/embeddings.py)"
   ],
   "saidas": {
     "data/embeddings/embedding_vectors.parquet": "sha256:b96b9c5b083470239546aab69430b954314ccd7abc58c2d37ea324dcee5a8dab",
@@ -24,7 +24,7 @@
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d"
   },
   "semente": 42,
-  "commit": "5401d3a+alteracoes",
+  "commit": "e338257+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

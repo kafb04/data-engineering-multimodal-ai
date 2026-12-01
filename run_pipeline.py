@@ -1,12 +1,14 @@
-"""Orquestrador do pipeline: executa as etapas do DAG em ordem e registra cada execução.
+"""Pipeline orquestrado pelo Prefect: cada etapa é uma task, o pipeline é um flow.
 
 Uso:
     uv run python run_pipeline.py                     # todas as etapas
     uv run python run_pipeline.py treino avaliacao    # só as etapas nomeadas
     uv run python run_pipeline.py robustez            # etapa opcional, só quando nomeada
+    uv run prefect server start                       # histórico em http://127.0.0.1:4200
 
-Cada etapa grava `outputs/execucoes/<etapa>.json` (status, duração, sha256 das entradas e das
-saídas, semente, commit) e `<etapa>.log`. Se uma etapa falha, as que dependem dela não rodam.
+O grafo de etapas é declarado em `ETAPAS`. Cada etapa grava `outputs/execucoes/<etapa>.json`
+(status, duração, sha256 das entradas e das saídas, semente, commit) e `<etapa>.log`. Se uma etapa
+falha, as que dependem dela não rodam, e o flow termina como falho no Prefect.
 """
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ from datetime import datetime
 from graphlib import TopologicalSorter
 from itertools import chain
 from pathlib import Path
+
+from prefect import flow, task
 
 RAIZ = Path(__file__).resolve().parent
 REGISTROS = RAIZ / "outputs" / "execucoes"
@@ -167,29 +171,49 @@ def executar(nome):
     return registro
 
 
-def rodar(selecionadas=()):
-    """Executa as etapas pedidas (as não opcionais, se nenhuma) na ordem do DAG e devolve o status."""
+def gravar(registro):
+    (REGISTROS / f"{registro['etapa']}.json").write_text(
+        json.dumps(registro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[{registro['etapa']}] {registro['status']} ({registro['duracao_s']} s)", flush=True)
+
+
+@task(retry_delay_seconds=10)
+def etapa(nome):
+    """Uma etapa do pipeline como task do Prefect: roda, grava o registro e falha se não deu ok."""
+    print(f"[{nome}] {linha_de_comando(ETAPAS[nome])}", flush=True)
+    registro = executar(nome)
+    gravar(registro)
+    if registro["status"] != "ok":
+        raise RuntimeError(f"etapa {nome}: {registro['status']}")
+
+
+@flow(name="bci-iv-2a")
+def rodar(selecionadas: list[str] | None = None):
+    """Executa as etapas pedidas (as não opcionais, se nenhuma) na ordem do grafo e devolve o status."""
+    selecionadas = selecionadas or []
     desconhecidas = set(selecionadas) - set(ETAPAS)
     if desconhecidas:
         raise ValueError(f"etapa desconhecida: {sorted(desconhecidas)}. Opções: {list(ETAPAS)}")
     REGISTROS.mkdir(parents=True, exist_ok=True)
-    grafo = {nome: etapa["depende_de"] for nome, etapa in ETAPAS.items()}
+    grafo = {nome: e["depende_de"] for nome, e in ETAPAS.items()}
     ordem = TopologicalSorter(grafo).static_order()
     status = {}
-    pedidas = selecionadas or [n for n, etapa in ETAPAS.items() if not etapa.get("opcional")]
+    pedidas = selecionadas or [n for n, e in ETAPAS.items() if not e.get("opcional")]
+    # uma etapa por vez, na ordem do grafo: o painel acompanha a etapa em curso pela saída
     for nome in (n for n in ordem if n in pedidas):
         bloqueio = [d for d in ETAPAS[nome]["depende_de"] if status.get(d, "ok") != "ok"]
         if bloqueio:
-            registro = {"etapa": nome, "status": "nao_rodou", "duracao_s": 0,
-                        "inicio": datetime.now().isoformat(timespec="seconds"),
-                        "motivo": f"depende de {bloqueio}"}
-        else:
-            print(f"[{nome}] {linha_de_comando(ETAPAS[nome])}", flush=True)
-            registro = executar(nome)
-        status[nome] = registro["status"]
-        (REGISTROS / f"{nome}.json").write_text(
-            json.dumps(registro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"[{nome}] {registro['status']} ({registro['duracao_s']} s)", flush=True)
+            gravar({"etapa": nome, "status": "nao_rodou", "duracao_s": 0,
+                    "inicio": datetime.now().isoformat(timespec="seconds"),
+                    "motivo": f"depende de {bloqueio}"})
+            status[nome] = "nao_rodou"
+            continue
+        # só repete quem baixa (sinal do MOABB, pesos do CBraMod): erro de código falharia de novo
+        repeticoes = 1 if nome in ("ingestao", "embeddings") else 0
+        estado = etapa.with_options(name=nome, retries=repeticoes)(nome, return_state=True)
+        status[nome] = "ok" if estado.is_completed() else "falhou"
+    if any(s != "ok" for s in status.values()):
+        raise RuntimeError("pipeline incompleto: " + ", ".join(f"{n} {s}" for n, s in status.items()))
     return status
 
 
@@ -197,10 +221,9 @@ def main():
     sys.stdout.reconfigure(errors="replace")
     try:
         status = rodar(sys.argv[1:])
-    except ValueError as erro:
+    except (ValueError, RuntimeError) as erro:
         sys.exit(str(erro))
     print("\n" + "\n".join(f"{nome:<17} {s}" for nome, s in status.items()))
-    sys.exit(0 if all(s == "ok" for s in status.values()) else 1)
 
 
 if __name__ == "__main__":

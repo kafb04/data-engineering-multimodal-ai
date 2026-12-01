@@ -3,6 +3,7 @@
 Uso: `uv run python -m unittest -v`.
 """
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -13,6 +14,8 @@ from unittest import mock
 
 import numpy as np
 import pandas as pd
+
+from prefect.testing.utilities import prefect_test_harness
 
 import run_pipeline
 from pipeline.avaliacao import holm, to_json
@@ -96,17 +99,30 @@ class TestReadme(unittest.TestCase):
 
 
 class TestOrquestrador(unittest.TestCase):
-    def rodar(self, etapas, selecionadas=()):
+    @classmethod
+    def setUpClass(cls):
+        cls.harness = prefect_test_harness()  # servidor do Prefect temporário, só para os testes
+        cls.harness.__enter__()
+        logging.getLogger("prefect").setLevel(logging.CRITICAL)  # as falhas aqui são de propósito
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.harness.__exit__(None, None, None)
+
+    def rodar(self, etapas, selecionadas=None):
+        """Roda o flow e devolve o status de cada etapa, lido dos registros gravados."""
         with (
             tempfile.TemporaryDirectory() as pasta,
             mock.patch.object(run_pipeline, "ETAPAS", etapas),
             mock.patch.object(run_pipeline, "REGISTROS", Path(pasta)),
-            mock.patch("sys.stdout"),
         ):
-            status = run_pipeline.rodar(selecionadas)
+            try:
+                run_pipeline.rodar(selecionadas)
+            except RuntimeError:
+                pass  # o flow falha quando alguma etapa não dá ok; o status fica nos registros
             registros = {arquivo.stem: json.loads(arquivo.read_text(encoding="utf-8"))
                          for arquivo in Path(pasta).glob("*.json")}
-        return status, registros
+        return {nome: r["status"] for nome, r in registros.items()}, registros
 
     @staticmethod
     def etapa(codigo, depende_de=()):

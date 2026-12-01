@@ -277,11 +277,10 @@ por rodada) estabiliza perto de 0,86. Fica guardada a melhor época de cada roda
 | CSP + LDA | 0,67 (0,55–0,86) | 60,1% | 60,7% | 59,4% |
 | Vizinhos do CBraMod ([Tarefa 5](#tarefa-5--embeddings)) | 0,54 (0,48–0,59) | 53,1% | 65,9% | 40,4% |
 
-- **Os três ficam acima do acaso** (área 0,50): EEGNet e CSP + LDA nas 9 pessoas, os vizinhos em 8
-  (Wilcoxon, p ≤ 0,016 corrigido por Holm).
-- **O EEGNet supera o CSP + LDA nas 9 pessoas** (p = 0,016 corrigido), e o CSP + LDA supera os
-  vizinhos nas 9.
-- **A validação prevê o teste:** área média de 0,87 na pessoa de validação e 0,86 na de teste.
+- **Os três ficam acima do acaso** (0,50): EEGNet e CSP + LDA nas 9 pessoas, os vizinhos em 8
+  (Wilcoxon, p ≤ 0,016 com Holm).
+- **EEGNet > CSP + LDA > vizinhos** em todas as 9 pessoas (p = 0,016 com Holm).
+- **A validação prevê o teste:** 0,87 na pessoa de validação, 0,86 na de teste.
 
 ### Resultado 3 — O EEGNet erra mais os repousos
 
@@ -471,25 +470,32 @@ Os 39 testes do dbt rodam **antes** do treino (dado ruim não chega ao modelo) e
 
 ### Orquestração
 
-[`run_pipeline.py`](run_pipeline.py), só com a biblioteca padrão, **coordena** (ordem e falhas) e
-**registra** (o que rodou, com quê e o que saiu).
+O orquestrador é o [Prefect](https://www.prefect.io/) 3, sem conta nem nuvem: em
+[`run_pipeline.py`](run_pipeline.py), cada etapa é uma *task* e o pipeline é um *flow*. Ao rodar,
+o Prefect sobe um servidor local temporário e guarda o histórico num banco na pasta do usuário.
 
 ```powershell
 uv run python run_pipeline.py                        # tudo, na ordem do grafo
 uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomeadas
 uv run python run_pipeline.py robustez              # etapa opcional (~3,5 h), só quando nomeada
 uv run python run_pipeline.py origem_do_sinal       # etapa opcional (~2 min): de onde vem o sinal
+uv run prefect server start                          # histórico das execuções em http://127.0.0.1:4200
 ```
 
 | função | como |
 |---|---|
-| Ordem | o grafo acíclico dirigido das etapas é declarado em um dicionário; a ordem sai da ordenação topológica (`graphlib`) |
-| Falha | a etapa fica `falhou` se sair com erro **ou** não gravar saída nova; as que dependem dela ficam `nao_rodou`; as outras seguem |
+| Ordem | o grafo acíclico dirigido é declarado no dicionário `ETAPAS`; o flow roda uma etapa por vez, na ordenação topológica (`graphlib`) |
+| Falha | a task falha se a etapa sair com erro **ou** não gravar saída nova; as que dependem dela ficam `nao_rodou`, as outras seguem, e o flow termina como falho |
+| Retentativa | uma, após 10 s, em `ingestao` e `embeddings`, as que baixam arquivos; erro de código falharia de novo |
 | Reprocessar | basta nomear as etapas; o resto vale o que já está no disco |
-| Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída |
+| Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída; o histórico de todas as execuções fica na interface do Prefect |
 
-**Por que não Airflow ou Dagster:** 6 etapas em lote, numa máquina, sem agenda nem retentativas; e
-o Airflow exigiria Docker no Windows. O painel abaixo cobre o que faltaria: ver, rodar e acompanhar.
+O pipeline roda em **lote (batch)**: cada execução processa todas as tentativas e grava em Parquet;
+não há serviço respondendo pedidos nem fluxo contínuo.
+
+**Por que o Prefect e não Airflow ou Dagster:** o Airflow exigiria Docker no Windows; o Prefect
+roda nativo e pede só decoradores sobre funções Python. As etapas rodam em sequência, e não em
+paralelo, porque o painel acompanha a etapa em curso pela saída.
 
 ### Painel ao vivo
 
@@ -521,9 +527,9 @@ versionados.
 uv run python -m unittest -v
 ```
 
-16 testes ([`tests/test_projeto.py`](tests/test_projeto.py)), em 3 s, do que não depende do sinal:
-divisão, correção de Holm, tabela fato e marcação de ruído, regra das cópias, orquestrador (falhas,
-saídas, etapas opcionais, grafo válido) e os números deste README, que precisam bater com as saídas.
+16 testes ([`tests/test_projeto.py`](tests/test_projeto.py)), em ~15 s, do que não depende do sinal:
+divisão, correção de Holm, tabela fato e marcação de ruído, regra das cópias, o flow do Prefect num
+servidor de teste (falhas, saídas, etapas opcionais, grafo válido) e os números deste README, que precisam bater com as saídas.
 
 ### Registro de uma execução completa
 
@@ -622,5 +628,5 @@ Os números vêm de [`outputs/metricas.json`](outputs/metricas.json) e
 - **Byte a byte só no mesmo ambiente.** Outra biblioteca, sistema ou processador pode mudar as
   últimas casas dos pesos; por isso modelos, predições e registros ficam no repositório.
 - **Dados fora do repositório** (licença): a reprodução depende do MOABB e do Hugging Face.
-- **Sem modo de amostra** (o treino leva ~1 h em CPU) e **etapas em sequência** (`treino` e
-  `embeddings` em paralelo poupariam ~3 min).
+- **Sem modo de amostra e sem paralelismo:** o treino leva ~1 h em CPU; rodar `treino` e
+  `embeddings` em paralelo pouparia ~3 min, mas o painel acompanha uma etapa por vez.

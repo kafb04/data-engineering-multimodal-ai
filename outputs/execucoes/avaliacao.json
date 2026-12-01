@@ -1,18 +1,18 @@
 {
   "etapa": "avaliacao",
   "status": "ok",
-  "inicio": "2026-12-01T00:01:06",
-  "duracao_s": 19.1,
-  "comando": "python -m src.evaluate",
+  "inicio": "2026-12-01T10:47:27",
+  "duracao_s": 19.9,
+  "comando": "python -m pipeline.avaliacao",
   "depende_de": [
     "testes_predicoes",
     "embeddings"
   ],
   "entradas": {
-    "src/evaluate.py": "sha256:0cfffb833ceb1eb72cb442371ff8097af6a950410df77225ebef3f024d8f7942",
-    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
-    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
-    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "pipeline/avaliacao.py": "sha256:e7f34cc05e588f43452d9b6a59140daad00e3f37bcaf4783a42ec44e327e16fb",
+    "pipeline/embeddings.py": "sha256:f11d181895a5f94bb556398af27482d51ba0136e454c6deab3f60074463ad075",
+    "pipeline/amostras.py": "sha256:a8df337c07ff75c8ec62cdb3178d8f8af929653d764b334229645033ec2a6ee7",
+    "pipeline/ingestao.py": "sha256:5fed6fb58d830a2232ae2904d399fd45c68584a94a65262261f90a78b479c915",
     "data/processed/dim_class.parquet": "sha256:888ffd984c809fad815d4de2cf136729a8f7cbe8fb9b7b103fdff47ee9760506",
     "data/processed/dim_run.parquet": "sha256:1f0bdd08c5f9048302bd75f1486777769d7383fab3a6c634cebe82ff4caccdba",
     "data/processed/dim_session.parquet": "sha256:4d1eb7bce3fc2f9fab84338a7c1d26868f0337275e024f10ac96795596f4c1ec",
@@ -35,6 +35,7 @@
     "figuras/distribuicao_classes.png": "sha256:bf59d0b434c350870d4e40fa2000754611b5ae0f3bd322ac5e7de5db14d2a80e",
     "figuras/exemplos_acertos_erros.png": "sha256:03e4df2cc2d6d0ed683d562f1d2c6cf366218d054efc4b441f5607939d47c91d",
     "figuras/matriz_confusao.png": "sha256:8d60bf07e8fc6b7920f0a605264bf4f1fa5ca39dd8dc14c6d7ab5209d74af21d",
+    "figuras/origem_do_sinal.png": "sha256:824b84b4f9b0ea110c698ed840cc7bb11787057b075dad521abfeb4ff0326644",
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d",
     "figuras/robustez.png": "sha256:85a99a14ac53be2021ecc819a5c1299cbde684b67211651f8fe6971ee7d95c00",
     "figuras/semelhanca_vizinhos.png": "sha256:9c9b435b378c59ba82cc23cea33736ee862c05885724418b49cb2a1c036fcd16",
@@ -42,7 +43,7 @@
     "figuras/tsne.png": "sha256:6306fa86f9fe907bdc39a8bebd69a294600890ce0e33380fb77cfeb497fe5768"
   },
   "semente": null,
-  "commit": "5401d3a+alteracoes",
+  "commit": "e338257+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

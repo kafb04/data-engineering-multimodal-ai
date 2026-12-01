@@ -83,7 +83,15 @@ ETAPAS = {
                      "data/embeddings/fact_embedding.parquet",
                      "data/embeddings/fact_neighbor.parquet"],
         "externas": [MOABB],
-        "saidas": ["outputs/metricas.json", "figuras"],
+        "saidas": ["outputs/metricas.json",
+                   "figuras/sinal_c3_cz_c4.png",
+                   "figuras/exemplos_acertos_erros.png",
+                   "figuras/distribuicao_classes.png",
+                   "figuras/curvas_treino.png",
+                   "figuras/auc_por_pessoa.png",
+                   "figuras/matriz_confusao.png",
+                   "figuras/tsne.png",
+                   "figuras/semelhanca_vizinhos.png"],
     },
     "robustez": {
         "comando": ["-m", "pipeline.robustez"],
@@ -104,7 +112,6 @@ ETAPAS = {
                      "data/embeddings/embedding_vectors.parquet"],
         "externas": [MOABB],
         "saidas": ["outputs/origem_do_sinal.json", "figuras/origem_do_sinal.png"],
-        "opcional": True,
     },
 }
 

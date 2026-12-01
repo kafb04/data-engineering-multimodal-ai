@@ -326,7 +326,7 @@ Duas checagens ([`pipeline/robustez.py`](pipeline/robustez.py), etapa opcional `
 <img src="figuras/origem_do_sinal.png" width="900" alt="Variação dos ritmos mu e beta por eletrodo e área ROC das quatro análises em cada pessoa">
 
 Como o repouso é a espera antes da seta, atenção e expectativa também mudam entre os trechos. Quatro
-análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), etapa opcional), nas mesmas
+análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), etapa `origem_do_sinal`), nas mesmas
 9 rodadas, verificam de onde vem a separação:
 
 | análise | por quê | resultado |
@@ -430,7 +430,8 @@ nas 9 pessoas. A informação existe, mas espalhada: os vizinhos são escolhidos
 
 ### Grafo acíclico dirigido das etapas
 
-Cada caixa é uma etapa; a seta significa "depende de". Cilindros são fontes externas.
+Cada caixa é uma etapa e cada seta liga uma etapa à que depende dela. Cilindros são fontes externas;
+a caixa tracejada é a etapa opcional, que só roda quando nomeada.
 
 ```mermaid
 flowchart LR
@@ -442,16 +443,25 @@ flowchart LR
     TES["testes_predicoes<br/>dbt test · 15 testes"]
     EMB["embeddings<br/>pipeline.embeddings"]
     AVA["avaliacao<br/>pipeline.avaliacao"]
-    OUT(["outputs/metricas.json<br/>figuras/"])
+    ORI["origem_do_sinal<br/>pipeline.origem_do_sinal"]
+    ROB["robustez (opcional)<br/>pipeline.robustez"]
+    OUT(["outputs/metricas.json<br/>8 figuras"])
+    OUO(["outputs/origem_do_sinal.json<br/>figura"])
+    OUR(["outputs/robustez.json<br/>figura"])
 
-    MO --> ING & TRE & EMB
+    MO --> ING & TRE & EMB & ORI & ROB
     HF --> EMB
     ING -->|"data/processed"| QUA
     QUA -->|"tabelas conferidas"| TRE & EMB
     TRE -->|"data/predictions"| TES
     TES -->|"predições conferidas"| AVA
     EMB -->|"data/embeddings"| AVA
+    EMB -->|"vetores do CBraMod"| ORI
+    TRE -.->|"data/predictions"| ROB
     AVA --> OUT
+    ORI --> OUO
+    ROB -.-> OUR
+    style ROB stroke-dasharray: 5 5
 ```
 
 | etapa | comando | entradas | saídas | depende de |
@@ -463,7 +473,7 @@ flowchart LR
 | `embeddings` | `python -m pipeline.embeddings` | sinal, `fact_trial`, pesos do CBraMod | `data/embeddings/`, `figuras/pares_vizinhos.png` | `qualidade` |
 | `avaliacao` | `python -m pipeline.avaliacao` | tabelas das camadas Prata e Ouro, predições, vizinhos | `outputs/metricas.json`, 8 figuras | `testes_predicoes`, `embeddings` |
 | `robustez` (opcional) | `python -m pipeline.robustez` | sinal, `fact_trial`, `fact_prediction` | `outputs/robustez.json`, `figuras/robustez.png` | `treino` |
-| `origem_do_sinal` (opcional) | `python -m pipeline.origem_do_sinal` | sinal com EOG, `fact_trial`, vetores do CBraMod | `outputs/origem_do_sinal.json`, `figuras/origem_do_sinal.png` | `embeddings` |
+| `origem_do_sinal` | `python -m pipeline.origem_do_sinal` | sinal com EOG, `fact_trial`, vetores do CBraMod | `outputs/origem_do_sinal.json`, `figuras/origem_do_sinal.png` | `embeddings` |
 
 Os 39 testes do dbt rodam **antes** do treino (dado ruim não chega ao modelo) e, os das predições,
 **depois**, quando elas existem.
@@ -478,7 +488,6 @@ o Prefect sobe um servidor local temporário e guarda o histórico num banco na 
 uv run python run_pipeline.py                        # tudo, na ordem do grafo
 uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomeadas
 uv run python run_pipeline.py robustez              # etapa opcional (~3,5 h), só quando nomeada
-uv run python run_pipeline.py origem_do_sinal       # etapa opcional (~2 min): de onde vem o sinal
 uv run prefect server start                          # histórico das execuções em http://127.0.0.1:4200
 ```
 
@@ -557,7 +566,7 @@ cópias e da revisão do código, e `qualidade` e `testes_predicoes` (01/12), de
 `dbt/dbt_project.yml` entrou nas entradas. As saídas saíram idênticas byte a byte. Os registros em
 [`outputs/execucoes/`](outputs/execucoes/) são os dessas reexecuções, e os de `ingestao`, `treino`
 e `robustez` continuam os da tabela acima. No painel, `robustez` aparece desatualizada porque
-importa de `pipeline/avaliacao.py`, que mudou; o que ela usa de lá não mudou. A etapa opcional
+importa de `pipeline/avaliacao.py`, que mudou; o que ela usa de lá não mudou. A etapa
 `origem_do_sinal` foi criada e rodada em 01/12 (1 min 26 s).
 
 **Teste de falha:** `test_falha_bloqueia_so_as_dependentes` mostra a etapa com erro como `falhou`,

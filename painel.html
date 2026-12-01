@@ -161,7 +161,6 @@
   #console .ok { color: var(--verde); } #console .falhou { color: var(--vermelho); }
   #console .nao_rodou { color: var(--laranja); }
 
-  /* nós do diagrama */
   .no rect.caixa { fill: var(--cartao); stroke: var(--borda); stroke-width: 1.5; rx: 12; transition: stroke .3s, fill .3s; }
   .no text.nome { fill: var(--texto); font-weight: 700; font-size: 15px; }
   .no text.sub { fill: var(--suave); font-size: 12px; }
@@ -258,7 +257,6 @@ const FIGURAS = [
   ["exemplos_acertos_erros.png", "avaliacao", "avaliacao", "Acertos e erros"],
   ["robustez.png", "robustez", "robustez", "Robustez"],
 ];
-// o que entra no pipeline de fora, em poucas linhas (detalhes no README)
 const FONTES = {
   MOABB: ["MOABB · BNCI2014_001", "BCI Competition IV 2a: EEG de imaginação de movimento, Universidade de Graz (Tangermann et al., 2012).", [
     ["Participantes", "9 voluntários saudáveis (A01–A09)"],
@@ -323,7 +321,7 @@ async function iniciar() {
 
 function desenhar() {
   for (const n of Object.keys(dag)) {
-    const [c, r] = GRADE[n] ?? [nivel(n), 4];  // ponytail: etapa nova vai para a linha 4; ajustar GRADE se ela sobrepor outra
+    const [c, r] = GRADE[n] ?? [nivel(n), 4];  // etapa nova vai para a linha 4; ajustar GRADE se ela sobrepor outra
     pos[n] = { x: X(c), y: Y(r) };
     estado[n] = dag[n].opcional ? "opcional" : "aguardando";
   }
@@ -608,7 +606,7 @@ async function ultimaExecucao() {
     const log = await fetch("/log?etapa=" + n);
     if (log.ok) for (const linha of (await log.text()).split("\n")) ler(n, linha.trim());
   }));
-  const d = inicios.sort()[0];
+  const d = inicios.sort().at(-1);
   if (d) document.getElementById("relogio").textContent = `Última execução: ${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`;
   await carregarVelhas();
   atualizarBotoes();
@@ -707,7 +705,7 @@ function aPartirDe(inicio) {  // a etapa e tudo o que depende dela (as opcionais
   for (const n of Object.keys(dag)) if (!dag[n].opcional && dag[n].depende_de.some(d => s.has(d))) s.add(n);
   return ordenar(s);
 }
-function ateEsta(fim) {  // a etapa e tudo o que ela precisa antes
+function ateEsta(fim) {
   const s = new Set(), visitar = n => { s.add(n); dag[n].depende_de.forEach(visitar); };
   visitar(fim);
   return ordenar(s);

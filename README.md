@@ -535,8 +535,8 @@ execução ok: a janela diz qual arquivo mudou e destaca a ação de executar a 
 fora da execução usam as saídas já gravadas. O servidor ([`painel.py`](painel.py)) usa só a
 biblioteca padrão e atende apenas em `localhost`.
 
-Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para manter o registro da execução
-completa abaixo: `git restore outputs/execucoes`.
+Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para voltar aos registros versionados:
+`git restore outputs/execucoes`.
 
 ### Testes do código
 
@@ -553,8 +553,8 @@ como falha, etapa opcional só roda quando pedida, DAG válido). Rodam em 3 s.
 
 Execução do zero em 26/11/2026 (Windows 11, Python 3.12.13, só CPU), com `data/`, `models/`,
 `figuras/` e `outputs/metricas.json` apagados antes (o sinal e os pesos do CBraMod já estavam no
-cache; os resultados da etapa opcional `robustez` foram mantidos). Fica em
-[`outputs/execucoes/`](outputs/execucoes/):
+cache; os resultados da etapa opcional `robustez` foram mantidos). Os registros dessa execução
+estão no commit `5401d3a`:
 
 | etapa | status | início | duração |
 |---|---|---|---|
@@ -569,6 +569,13 @@ cache; os resultados da etapa opcional `robustez` foram mantidos). Fica em
 **Reproduziu as execuções anteriores byte a byte:** as predições, os modelos, `metricas.json` e as
 figuras saíram idênticos aos da execução de 25/11. O campo `commit` dos registros diz
 `a999285+alteracoes`: o código rodado ainda não estava em um commit.
+
+**Reexecuções depois dela:** `embeddings` e `avaliacao` (30/11 e 01/12), depois da regra que barra
+cópias e da revisão do código, e `qualidade` e `testes_predicoes` (01/12), depois que
+`dbt/dbt_project.yml` entrou nas entradas. As saídas saíram idênticas byte a byte. Os registros em
+[`outputs/execucoes/`](outputs/execucoes/) são os dessas reexecuções, e os de `ingestao`, `treino`
+e `robustez` continuam os da tabela acima. No painel, `robustez` aparece desatualizada porque
+importa de `src/evaluate.py`, que mudou; o que ela usa de lá não mudou.
 
 **Teste de falha:** coberto pelos testes do código (`test_falha_bloqueia_so_as_dependentes`): com
 uma etapa saindo com erro, ela fica `falhou`, a que depende dela fica `nao_rodou` (motivo:

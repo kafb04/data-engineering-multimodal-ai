@@ -3,7 +3,7 @@
 A unidade de avaliação é a pessoa: cada métrica é calculada na pessoa de teste de cada fold e
 resumida entre as 9. Grava `outputs/metricas.json` e 8 figuras em `figuras/`.
 
-Uso: `python -m src.evaluate`.
+Uso: `python -m pipeline.avaliacao`.
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ from braindecode.datasets import MOABBDataset
 from scipy import stats
 from sklearn.metrics import ConfusionMatrixDisplay, roc_auc_score
 
-from src.embed import COPY, copies
-from src.ingest import CLASS_MAP, DATASET_NAME
-from src.samples import ROOT, folds
+from pipeline.embeddings import COPY, copies
+from pipeline.ingestao import CLASS_MAP, DATASET_NAME
+from pipeline.amostras import ROOT, folds
 
 DATA = ROOT / "data"
 FIG_DIR = ROOT / "figuras"

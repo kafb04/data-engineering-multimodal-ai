@@ -81,7 +81,7 @@ a área do movimento). À direita, as 4 classes, equilibradas.
 | item | resumo |
 |---|---|
 | **Uso original** | 22 eletrodos × 4 s (1.000 medições) → qual dos 4 movimentos a pessoa imagina |
-| **Uso neste projeto** | dois trechos de 1,5 s de cada tentativa (antes e depois da seta) → **repouso × intenção**; o movimento imaginado fica só para a análise de erros |
+| **Uso neste projeto** | dois trechos de 1,5 s de cada tentativa (antes e depois da seta) → **repouso × intenção**; o movimento imaginado serve à análise de erros e ao teste de informação motora ([Resultado 6](#resultado-6--de-onde-vem-o-sinal-há-informação-motora-e-os-olhos-explicam-uma-parte-menor)) |
 | **Onde está a informação** | C3, Cz e C4 e os ritmos mu (8–12 Hz) e beta (13–30 Hz), que caem quando a pessoa imagina um movimento |
 | **Métodos conhecidos** | CSP + LDA, classificadores de Riemann e redes neurais (EEGNet, ShallowConvNet), todos no [braindecode](https://braindecode.org/) |
 
@@ -95,13 +95,8 @@ a área do movimento). À direita, as 4 classes, equilibradas.
 | Fácil de reutilizar | 3 | origem bem documentada, mas a licença proíbe versões modificadas e falta a mão dominante |
 | **Média** | **4,25** | |
 
-### Limitações
-
-- **Só 9 pessoas**, todas saudáveis: pouco para generalizar entre pessoas e nada sobre pacientes.
-- **Só 2 dias** por pessoa: pouco para estudar a estabilidade ao longo do tempo.
-- **Piscadas atrapalham** o sinal: 9,4% das tentativas vêm marcadas com ruído.
-- **Faltam dados da pessoa**: não há mão dominante, que muda a assimetria esperada entre os lados.
-- **Laboratório controlado**, com tentativas curtas: tende a superestimar o acerto no uso real.
+Os limites do conjunto (9 pessoas saudáveis, 2 dias, laboratório, sem mão dominante) estão reunidos
+em [Limitações do projeto](#limitações-do-projeto).
 
 ---
 
@@ -112,7 +107,7 @@ a área do movimento). À direita, as 4 classes, equilibradas.
 ### Esquema estrela
 
 Uma tabela central (**fato**) com uma linha por tentativa, ligada a 4 tabelas de descrição
-(**dimensões**). Gerado por [`src/ingest.py`](src/ingest.py), uma pessoa por vez.
+(**dimensões**). Gerado por [`pipeline/ingestao.py`](pipeline/ingestao.py), uma pessoa por vez.
 
 ```mermaid
 erDiagram
@@ -216,12 +211,8 @@ Se uma regra falhar, a etapa `qualidade` falha e o treino não roda (Tarefa 6).
 | Mão dominante 0% preenchida | **mantido** como `NULL`: não está na fonte |
 | Coluna de data vazia e na tabela errada | **removida**: a fonte não traz a data |
 
-### Limitações
-
-- **A quarentena é desigual:** A06 perde 24,7% das tentativas; A01, só 3,8%. Sem elas, as classes
-  deixam de ser equilibradas.
-- **A marcação de ruído é dos autores** do conjunto e não foi refeita aqui.
-- **As regras olham os metadados, não o sinal:** um eletrodo ruidoso não aparece.
+As regras olham os metadados, não o sinal, e a marcação de ruído é dos autores; os efeitos disso e
+da quarentena desigual estão nos [vieses](#vieses).
 
 ---
 
@@ -247,31 +238,27 @@ flowchart LR
 
 Em cada rodada, uma pessoa fica de fora para o teste, a seguinte na lista valida (A01 testa e A02
 valida; A09 testa e A01 valida) e as outras 7 treinam. Assim **as 9 pessoas são testadas** por
-modelos que nunca viram o seu sinal. Gerado por [`src/train.py`](src/train.py).
+modelos que nunca viram o seu sinal ([`pipeline/treino.py`](pipeline/treino.py)).
 
 | | CSP + LDA | EEGNet |
 |---|---|---|
 | **Ideia** | 6 filtros espaciais que mais separam as classes pela potência do sinal (CSP) + regra linear (LDA) | rede convolucional compacta, feita para EEG |
-| **Entrada** | 22 eletrodos, filtro 4–38 Hz, 128 medições por segundo | o mesmo sinal, com z-score |
 | **Treino** | ajuste direto | 40 épocas; guarda a época de maior área ROC na validação |
 | **Papel** | referência clássica de interfaces cérebro-computador | rede pequena, treina em CPU (9 rodadas em cerca de 1 h) |
 | **Referência** | Ramoser et al., 2000, [doi:10.1109/86.895946](https://doi.org/10.1109/86.895946); `mne` 1.12.1 (CSP) e `scikit-learn` 1.9.1 (LDA) | Lawhern et al., 2018, [doi:10.1088/1741-2552/aace8c](https://doi.org/10.1088/1741-2552/aace8c); `braindecode` 1.8.1 |
-| **Saída** | probabilidade de intenção por trecho, em [`fact_prediction`](#esquema-estrela) | a mesma |
 
-| pré-processamento | por quê |
-|---|---|
-| Filtro 4–38 Hz | mantém mu e beta, onde a imaginação do movimento aparece; tira a deriva lenta e a rede elétrica (50 Hz) |
-| 128 medições por segundo | a taxa do artigo do EEGNet; nada acima de 38 Hz precisa de mais |
-| Trechos de 1,5 s, iguais nas duas classes | o modelo não pode separar as classes pela duração; 1,5 s cabe antes da seta (fixação) e na imaginação |
-| z-score com média e desvio do treino | põe os eletrodos na mesma escala sem olhar a pessoa de teste |
-| Tentativas com ruído fora do treino e da validação, mas no teste | o modelo aprende com sinal limpo e é cobrado no sinal real, com ruído |
+Os dois recebem o mesmo sinal e devolvem a probabilidade de intenção por trecho, gravada em
+[`fact_prediction`](#esquema-estrela).
 
-| cuidado | como |
+| escolha | por quê |
 |---|---|
-| Não vazar o teste | z-score e CSP calculados só com as 7 pessoas de treino; a pessoa de teste não entra no treino nem na escolha da época |
-| Não decorar o treino | penalização dos pesos e escolha da época em **outra** pessoa (a de validação) |
-| Unidade de avaliação | **a pessoa**: cada métrica é calculada por pessoa de teste e resumida entre as 9 |
-| Comparar com rigor | **Wilcoxon** pareado entre as 9 pessoas, com correção de **Holm** para os 6 testes |
+| Filtro 4–38 Hz, 128 medições por segundo | mantém mu e beta, onde a imaginação do movimento aparece, e tira a deriva lenta e a rede elétrica (50 Hz); 128 Hz é a taxa do artigo do EEGNet |
+| Trechos de 1,5 s, iguais nas duas classes | o modelo não pode separar as classes pela duração; 1,5 s cabe antes da seta e na imaginação |
+| z-score e CSP só com as 7 pessoas de treino | a pessoa de teste não entra no treino, na normalização nem na escolha da época |
+| Época escolhida em **outra** pessoa (a de validação), com penalização dos pesos | evita decorar o treino |
+| Ruído fora do treino e da validação, mas no teste | o modelo aprende com sinal limpo e é cobrado no sinal real |
+| Métricas por pessoa de teste, resumidas entre as 9 | a unidade avaliada é **a pessoa** |
+| **Wilcoxon** pareado entre as 9, com correção de **Holm** para os 6 testes | comparar os modelos com rigor |
 
 ### Resultado 1 — A validação estabiliza cedo
 
@@ -331,7 +318,7 @@ forte é o trecho que o modelo avaliou.
 
 <img src="figuras/robustez.png" width="720" alt="Área ROC do EEGNet com 3 sementes e dos dois modelos com a janela de intenção mais tardia">
 
-Duas checagens ([`src/robustez.py`](src/robustez.py), etapa opcional `robustez`) repetem as 9 rodadas:
+Duas checagens ([`pipeline/robustez.py`](pipeline/robustez.py), etapa opcional `robustez`) repetem as 9 rodadas:
 
 | checagem | por quê | resultado |
 |---|---|---|
@@ -344,13 +331,36 @@ Duas checagens ([`src/robustez.py`](src/robustez.py), etapa opcional `robustez`)
   as pessoas. A informação que separa as classes dura toda a imaginação do movimento; não é um pico
   logo depois da seta.
 
+### Resultado 6 — De onde vem o sinal: há informação motora, e os olhos explicam uma parte menor
+
+<img src="figuras/origem_do_sinal.png" width="900" alt="Variação dos ritmos mu e beta por eletrodo e área ROC das quatro análises em cada pessoa">
+
+O repouso é a espera antes da seta, então atenção e expectativa também mudam entre os dois trechos.
+Quatro análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), etapa opcional
+`origem_do_sinal`) verificam de onde vem o que separa os trechos, nas mesmas 9 rodadas:
+
+| análise | por quê | resultado |
+|---|---|---|
+| **Mão esquerda × mão direita, depois da seta** (CSP + LDA) | atenção e expectativa são iguais para os dois lados; separar os lados exige informação motora | área média **0,63**, 7 de 9 pessoas acima do acaso (Wilcoxon p = 0,03; p = 0,055 depois de Holm, no limite); A03 e A08 passam de 0,9, A02 e A07 ficam abaixo de 0,5 |
+| **O mesmo antes da seta** | a pessoa ainda não sabe o lado: tem de dar acaso | área média **0,51**, nenhuma pessoa passa de 0,57 |
+| **Repouso × intenção só com os 3 canais dos olhos** (EOG) | piscadas e movimento dos olhos mudam com a seta e vazam para o EEG | área média **0,60**, acima do acaso nas 9 pessoas (p = 0,008 depois de Holm), bem abaixo dos 0,86 do EEGNet com os 22 eletrodos |
+| **Ritmos por eletrodo** (intenção − repouso) | imaginar movimento derruba a potência mu e beta sobre o córtex motor | beta cai sobre C3, Cz e C4 (cerca de −0,2 dB) e sobe atrás (Pz, POz); mu **não** cai: sobe um pouco na frente e atrás |
+
+- **Há informação motora:** depois da seta o lado imaginado é reconhecido em pessoas novas, e antes
+  dela não. Mas o efeito é fraco e desigual: em duas pessoas o modelo erra o lado mais do que acerta.
+- **Os olhos carregam parte do sinal:** sozinhos chegam a 0,60. Não explicam os 0,86 do EEGNet,
+  mas parte do acerto pode vir deles, e o EEGNet não foi treinado sem esse componente.
+- **Os ritmos apontam em parte para o córtex motor:** a queda de beta é central, como esperado; a de
+  mu não aparece na média das quatro classes (pés e língua não produzem a queda lateral típica das mãos).
+
 ### Resposta
 
-**Sim, com ressalvas.** O EEGNet separa repouso de intenção em pessoas que nunca viu (área 0,86 em
-média), e a pior pessoa ainda fica em 0,72. O resultado se mantém com outras sementes e com uma
-janela que começa depois da resposta visual à seta. Mas a variação entre pessoas é grande (0,72 a
-0,96), e o que o modelo aprendeu é "antes × depois da seta": atenção e expectativa também mudam
-nesse intervalo (ver [o que não se pode concluir](#o-que-não-se-pode-concluir)).
+**Sim.** O EEGNet separa repouso de intenção em pessoas que nunca viu (área 0,86 em média), e a pior
+pessoa ainda fica em 0,72. O resultado se mantém com outras sementes e com uma janela que começa
+depois da resposta visual à seta. O sinal tem informação motora: o lado imaginado é reconhecido
+depois da seta (0,63) e não antes (0,51), e a potência beta cai sobre o córtex motor. Os olhos
+explicam uma parte menor (0,60 sozinhos). A área varia entre pessoas (0,72 a 0,96); os limites do
+estudo estão em [o que não se pode concluir](#o-que-não-se-pode-concluir).
 
 **Mudança desde as Aulas 04 e 05:** antes havia uma única divisão (treino A01–A05, teste A08–A09) e
 o EEGConformer chegava a 0,60. Nas mesmas duas pessoas, o EEGNet chega a 0,84 (A08) e 0,72 (A09).
@@ -380,7 +390,7 @@ flowchart LR
   `braindecode/cbramod-pretrained` (commit `584cdc4`). O trecho é preparado como no pré-treino:
   200 medições por segundo, filtro 0,3–75 Hz e janelas de 1 s.
 - **Congelado:** os pesos não mudam, então mede só o que o modelo já sabia do pré-treino, feito sem estes dados.
-- **Duas buscas exatas por cosseno** ([`src/embed.py`](src/embed.py)): cada trecho contra **todos** os
+- **Duas buscas exatas por cosseno** ([`pipeline/embeddings.py`](pipeline/embeddings.py)): cada trecho contra **todos** os
   outros (cópias e peso da pessoa) e cada trecho da pessoa de teste contra os trechos sem ruído das
   **7 pessoas de treino da mesma rodada** da Tarefa 4 (votação).
 
@@ -417,12 +427,20 @@ Cada trecho de teste recebe a fração dos seus 10 vizinhos que são "intenção
 **0,54** (0,48 a 0,59), abaixo do CSP + LDA e do EEGNet em todas as pessoas
 ([Resultado 2 da Tarefa 4](#resultado-2--o-eegnet-detecta-a-intenção-em-todas-as-pessoas)).
 
+### Resultado 4 — Com uma regressão no lugar da votação, sobe para 0,64
+
+Uma regressão logística treinada sobre os mesmos embeddings, nas mesmas rodadas
+([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py)), chega a área média de **0,64**, acima do acaso nas 9
+pessoas. A informação existe nos embeddings, mas espalhada: os vizinhos mais próximos são
+escolhidos sobretudo pela pessoa, e a votação não a encontra.
+
 ### Resposta
 
 - **Sem cópias:** os resultados da Tarefa 4 não foram inflados por trechos repetidos.
 - **O modelo reconhece de quem é o sinal** (impressão digital cerebral): um em cada quatro vizinhos é
   da mesma pessoa. É o mesmo efeito que faz a área da Tarefa 4 variar tanto entre pessoas.
-- **Não reconhece a intenção:** foi pré-treinado sem saber o que a pessoa fazia e usado congelado.
+- **Reconhece pouco da intenção:** congelado e sem saber o que a pessoa fazia, chega a 0,54 votando
+  pelos vizinhos e a 0,64 com uma regressão, contra 0,67 do CSP + LDA e 0,86 do EEGNet.
 
 ---
 
@@ -430,7 +448,7 @@ Cada trecho de teste recebe a fração dos seus 10 vizinhos que são "intenção
 
 > **Objetivo:** o projeto roda sozinho, do dado bruto às figuras, e registra o que fez.
 
-### DAG
+### Grafo acíclico dirigido das etapas
 
 Cada caixa é uma etapa; a seta significa "depende de". Cilindros são fontes externas.
 
@@ -438,12 +456,12 @@ Cada caixa é uma etapa; a seta significa "depende de". Cilindros são fontes ex
 flowchart LR
     MO[("MOABB<br/>BNCI2014_001")]
     HF[("Hugging Face<br/>CBraMod")]
-    ING["ingestao<br/>src.ingest"]
+    ING["ingestao<br/>pipeline.ingestao"]
     QUA["qualidade<br/>dbt build · 24 testes"]
-    TRE["treino<br/>src.train"]
+    TRE["treino<br/>pipeline.treino"]
     TES["testes_predicoes<br/>dbt test · 15 testes"]
-    EMB["embeddings<br/>src.embed"]
-    AVA["avaliacao<br/>src.evaluate"]
+    EMB["embeddings<br/>pipeline.embeddings"]
+    AVA["avaliacao<br/>pipeline.avaliacao"]
     OUT(["outputs/metricas.json<br/>figuras/"])
 
     MO --> ING & TRE & EMB
@@ -458,13 +476,14 @@ flowchart LR
 
 | etapa | comando | entradas | saídas | depende de |
 |---|---|---|---|---|
-| `ingestao` | `python -m src.ingest` | sinal (MOABB) | `data/processed/` (5 tabelas) | — |
+| `ingestao` | `python -m pipeline.ingestao` | sinal (MOABB) | `data/processed/` (5 tabelas) | — |
 | `qualidade` | `dbt build --exclude source:predictions` | `data/processed/` | `data/gold/`; 24 testes | `ingestao` |
-| `treino` | `python -m src.train` | sinal, `fact_trial` | `models/eegnet_*.pt`, `data/predictions/` | `qualidade` |
+| `treino` | `python -m pipeline.treino` | sinal, `fact_trial` | `models/eegnet_*.pt`, `data/predictions/` | `qualidade` |
 | `testes_predicoes` | `dbt test --select source:predictions` | `data/predictions/`, `fact_trial` | 15 testes | `treino` |
-| `embeddings` | `python -m src.embed` | sinal, `fact_trial`, pesos do CBraMod | `data/embeddings/`, `figuras/pares_vizinhos.png` | `qualidade` |
-| `avaliacao` | `python -m src.evaluate` | tabelas das camadas Prata e Ouro, predições, vizinhos | `outputs/metricas.json`, 8 figuras | `testes_predicoes`, `embeddings` |
-| `robustez` (opcional) | `python -m src.robustez` | sinal, `fact_trial`, `fact_prediction` | `outputs/robustez.json`, `figuras/robustez.png` | `treino` |
+| `embeddings` | `python -m pipeline.embeddings` | sinal, `fact_trial`, pesos do CBraMod | `data/embeddings/`, `figuras/pares_vizinhos.png` | `qualidade` |
+| `avaliacao` | `python -m pipeline.avaliacao` | tabelas das camadas Prata e Ouro, predições, vizinhos | `outputs/metricas.json`, 8 figuras | `testes_predicoes`, `embeddings` |
+| `robustez` (opcional) | `python -m pipeline.robustez` | sinal, `fact_trial`, `fact_prediction` | `outputs/robustez.json`, `figuras/robustez.png` | `treino` |
+| `origem_do_sinal` (opcional) | `python -m pipeline.origem_do_sinal` | sinal com EOG, `fact_trial`, vetores do CBraMod | `outputs/origem_do_sinal.json`, `figuras/origem_do_sinal.png` | `embeddings` |
 
 Os 39 testes do dbt rodam em dois momentos: os das tabelas de entrada **antes** de treinar (dado
 ruim não chega ao modelo) e os da tabela de predições **depois**, porque ela só existe após o treino.
@@ -475,21 +494,22 @@ Um script só com a biblioteca padrão do Python ([`run_pipeline.py`](run_pipeli
 do orquestrador: **coordena** (ordem e falhas) e **registra** (o que rodou, com quê e o que saiu).
 
 ```powershell
-uv run python run_pipeline.py                        # tudo, na ordem do DAG
+uv run python run_pipeline.py                        # tudo, na ordem do grafo
 uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomeadas
 uv run python run_pipeline.py robustez              # etapa opcional (~3,5 h), só quando nomeada
+uv run python run_pipeline.py origem_do_sinal       # etapa opcional (~2 min): de onde vem o sinal
 ```
 
 | função | como |
 |---|---|
-| Ordem | o DAG é declarado em um dicionário; a ordem sai da ordenação topológica (`graphlib`) |
+| Ordem | o grafo acíclico dirigido das etapas é declarado em um dicionário; a ordem sai da ordenação topológica (`graphlib`) |
 | Falha | a etapa fica `falhou` se sair com erro **ou** não gravar saída nova; as que dependem dela ficam `nao_rodou`; as outras seguem |
 | Reprocessar | basta nomear as etapas; o resto vale o que já está no disco |
 | Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída |
 
 **Por que não Airflow ou Dagster:** são 6 etapas em lote, rodadas uma vez, em uma máquina. Agenda,
 retentativas e a infraestrutura deles não seriam usadas, e o Airflow não roda direto no Windows (exigiria
-Docker). O painel abaixo cobre o que faltaria: ver o DAG, rodar a partir de uma etapa e acompanhar.
+Docker). O painel abaixo cobre o que faltaria: ver o grafo das etapas, rodar a partir de uma etapa e acompanhar.
 
 ### Painel ao vivo
 
@@ -497,46 +517,23 @@ Docker). O painel abaixo cobre o que faltaria: ver o DAG, rodar a partir de uma 
 uv run python painel.py    # e abrir http://localhost:8000
 ```
 
-Uma página ([`painel.html`](painel.html)) funciona como painel de controle do pipeline. A tela
-mostra o DAG desenhado a partir do próprio `run_pipeline.py`, com o estado e a duração de cada etapa,
-e ao lado (painel que pode ser ocultado) a área ROC média, as etapas desatualizadas e o log da execução. Ao abrir,
-tudo vem da última execução registrada em `outputs/execucoes/`.
-
-Clicar numa etapa abre uma janela com as ações, o resultado (tentativas, testes do dbt aprovados,
-predições, embeddings, área ROC), as figuras que mostram esse resultado e o log da etapa (ao vivo
-durante a execução); comando, entradas, saídas e o último registro com os `sha256` ficam em
-"Detalhes técnicos". A avaliação desenha a maioria das figuras, mas cada uma fica na etapa que
-produziu o dado:
-
-| etapa | resultado |
-|---|---|
-| `ingestao` | o sinal lido (C3, Cz, C4), tentativas por classe |
-| `qualidade`, `testes_predicoes` | a lista dos testes do dbt, ✔ ou ✖, preenchida ao vivo |
-| `treino` | curvas de treino |
-| `embeddings` | pares de vizinhos, t-SNE, semelhança entre vizinhos |
-| `avaliacao` | área ROC por pessoa, matriz de confusão, acertos e erros |
-| `robustez` | sementes e janela tardia |
-
-O painel também comanda o orquestrador. No topo, **Executar pipeline completo** (as 6 etapas) e
-**Executar sem treino** (usa os modelos já gravados em `models/`), cada um com o tempo estimado pela
-última execução, e **Interromper**, que encerra o orquestrador e a etapa em andamento (o registro
-dela fica `interrompido`). As ações de cada etapa:
-
-| ação | roda |
-|---|---|
-| Executar esta etapa | a etapa |
-| Executar a partir desta etapa | a etapa e tudo o que depende dela |
-| Executar até esta etapa | a etapa e tudo o que ela precisa antes |
-| Reexecutar a partir desta etapa | a etapa e as dependentes; aparece quando ela falhou, não foi executada ou foi interrompida |
-
-Uma ação que repetiria outra (por exemplo, "a partir desta" numa etapa sem dependentes) não aparece.
-Uma etapa fica **desatualizada** quando o `sha256` de alguma entrada difere do registrado na última
-execução ok: a janela diz qual arquivo mudou e destaca a ação de executar a partir dela. As etapas
-fora da execução usam as saídas já gravadas. O servidor ([`painel.py`](painel.py)) usa só a
+A página ([`painel.html`](painel.html)) desenha o grafo das etapas a partir do próprio
+`run_pipeline.py`, com o estado e a duração de cada uma, a área ROC média e o log, tudo lido da
+última execução registrada em `outputs/execucoes/`. O servidor ([`painel.py`](painel.py)) usa só a
 biblioteca padrão e atende apenas em `localhost`.
 
-Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para voltar aos registros versionados:
-`git restore outputs/execucoes`.
+- **Ver:** clicar numa etapa mostra o resultado dela, as figuras do dado que ela produziu (o sinal
+  na ingestão, os testes do dbt ✔ ou ✖, as curvas no treino, o t-SNE nos embeddings, a área ROC na
+  avaliação...) e o log, ao vivo durante a execução; comando, entradas, saídas e `sha256` ficam em
+  "Detalhes técnicos".
+- **Rodar:** no topo, **Executar pipeline completo**, **Executar sem treino** (usa os modelos
+  gravados) e **Interromper** (o registro da etapa em andamento fica `interrompido`). Em cada etapa:
+  executar só ela, a partir dela (com as dependentes) ou até ela (com o que ela precisa antes).
+- **Desatualizada:** quando o `sha256` de alguma entrada difere do da última execução ok, a etapa
+  diz qual arquivo mudou e destaca "executar a partir desta".
+
+Rodar pelo painel regrava `outputs/execucoes/`; `git restore outputs/execucoes` volta aos registros
+versionados.
 
 ### Testes do código
 
@@ -544,10 +541,12 @@ Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para voltar aos 
 uv run python -m unittest -v
 ```
 
-15 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
+16 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
 (cada pessoa testada uma vez, sem sobreposição), a correção de Holm, a montagem da tabela fato e a
-marcação de ruído, a regra que barra cópias entre tentativas, e o orquestrador (falha bloqueia só as dependentes, saída ausente ou antiga conta
-como falha, etapa opcional só roda quando pedida, DAG válido). Rodam em 3 s.
+marcação de ruído, a regra que barra cópias entre tentativas, o orquestrador (falha bloqueia só as
+dependentes, saída ausente ou antiga conta como falha, etapa opcional só roda quando pedida, grafo
+válido) e os números deste README, que precisam bater com `outputs/metricas.json` e
+`outputs/origem_do_sinal.json`. Rodam em 3 s.
 
 ### Registro de uma execução completa
 
@@ -575,7 +574,8 @@ cópias e da revisão do código, e `qualidade` e `testes_predicoes` (01/12), de
 `dbt/dbt_project.yml` entrou nas entradas. As saídas saíram idênticas byte a byte. Os registros em
 [`outputs/execucoes/`](outputs/execucoes/) são os dessas reexecuções, e os de `ingestao`, `treino`
 e `robustez` continuam os da tabela acima. No painel, `robustez` aparece desatualizada porque
-importa de `src/evaluate.py`, que mudou; o que ela usa de lá não mudou.
+importa de `pipeline/avaliacao.py`, que mudou; o que ela usa de lá não mudou. A etapa opcional
+`origem_do_sinal` foi criada e rodada em 01/12 (1 min 26 s).
 
 **Teste de falha:** coberto pelos testes do código (`test_falha_bloqueia_so_as_dependentes`): com
 uma etapa saindo com erro, ela fica `falhou`, a que depende dela fica `nao_rodou` (motivo:
@@ -598,27 +598,23 @@ FROM read_json_auto('outputs/execucoes/*.json') ORDER BY inicio;
 | Modelos treinados | EEGNet do `braindecode==1.8.1` e CSP + LDA do `mne` e `scikit-learn`, semente 42; a versão vai em cada linha de `fact_prediction` (`model_version`) |
 | Modelo pré-treinado | `braindecode/cbramod-pretrained` no commit `584cdc4` do Hugging Face |
 
-### Limitações
-
-- **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 1 h em CPU.
-- **Etapas em sequência:** `treino` e `embeddings` poderiam rodar em paralelo; o ganho seria de ~3 min.
-- **Reprodução exata só no mesmo ambiente:** ver [Reprodução](#reprodução).
+---
 
 ## Limitações do projeto
 
-Vale para todo o projeto. Os números vêm de [`outputs/metricas.json`](outputs/metricas.json).
+Os números vêm de [`outputs/metricas.json`](outputs/metricas.json) e
+[`outputs/origem_do_sinal.json`](outputs/origem_do_sinal.json).
 
 ### Vieses
 
 | viés | de onde vem | efeito |
 |---|---|---|
-| **Amostra** | 9 voluntários saudáveis, sem mão dominante registrada | nada garante que o sinal de um paciente com AVC, ELA ou lesão medular se comporte igual |
+| **Amostra** | 9 voluntários saudáveis, só 2 dias cada, sem mão dominante registrada | nada garante que o sinal de um paciente com AVC, ELA ou lesão medular se comporte igual, nem que o modelo valha semanas depois |
 | **Laboratório** | tentativas curtas, com hora marcada, pessoa parada e olhando a tela | no uso real a pessoa se mexe, se distrai e decide sozinha quando agir; o acerto tende a ser menor |
-| **Definição de "repouso"** | o repouso é a espera antes da seta, com a cruz na tela | a pessoa pode já estar se preparando; o modelo pode aprender "antes × depois do aviso", não "repouso × intenção" |
-| **Resposta visual à seta** | a seta fica 1,25 s na tela; a janela de intenção começa em 1,5 s | **testado:** com a janela de 2,0 a 3,5 s, o EEGNet vai de 0,86 a 0,84 (diferença não significativa) e o CSP + LDA sobe nas 9 pessoas; a resposta ao sumiço da seta não explica o acerto |
-| **Sinais que não são intenção** | piscadas, movimento dos olhos e atenção à tela aparecem no EEG | os eletrodos dos olhos ficaram fora, mas o efeito nos eletrodos da cabeça não foi medido |
-| **Marcação de ruído** | feita pelos autores do conjunto, não refeita aqui | os testes de qualidade olham as tabelas, não o sinal: um eletrodo ruim passaria |
-| **Quarentena desigual** | A06 perde 24,7% das tentativas; A01, 3,8% | o treino tem menos dados de quem tem mais ruído, e as classes deixam de ser exatamente equilibradas |
+| **Definição de "repouso"** | o repouso é a espera antes da seta, com a cruz na tela | o modelo pode aprender "antes × depois do aviso"; **testado em parte** no [Resultado 6](#resultado-6--de-onde-vem-o-sinal-há-informação-motora-e-os-olhos-explicam-uma-parte-menor): há informação motora, mas não se sabe quanto dos 0,86 vem dela |
+| **Resposta visual à seta** | a seta fica 1,25 s na tela; a janela de intenção começa em 1,5 s | **testado** no [Resultado 5](#resultado-5--o-resultado-não-depende-da-semente-nem-da-resposta-visual-à-seta): com a janela mais tardia o acerto se mantém |
+| **Olhos e atenção** | piscadas, movimento dos olhos e atenção à tela aparecem no EEG | **testado** no Resultado 6: os olhos sozinhos chegam a 0,60; o EEGNet não foi treinado sem esse componente |
+| **Ruído** | a marcação é dos autores, e os testes de qualidade olham as tabelas, não o sinal | um eletrodo ruim passaria; a quarentena tira 24,7% das tentativas de A06 e só 3,8% das de A01, desequilibrando as classes no treino |
 | **Regra diferente no teste** | treino e validação sem ruído; teste com tudo | escolha proposital (uso real); o acerto nos trechos com ruído é quase o mesmo (EEGNet: 75,5% × 77,0%) |
 
 ### Limites de generalização
@@ -629,29 +625,24 @@ Vale para todo o projeto. Os números vêm de [`outputs/metricas.json`](outputs/
 - **Os testes estatísticos têm pouca força.** Com 9 pessoas, o menor p possível no Wilcoxon é 0,004;
   só diferenças que aparecem em quase todas as pessoas chegam a ser significativas. Diferenças
   pequenas (por movimento imaginado, por ruído) não seriam detectadas.
-- **Três sementes, uma configuração.** O EEGNet foi treinado com as sementes 42, 43 e 44: área
-  média de 0,856 a 0,881, e nenhuma pessoa varia mais de 0,06. Outras escolhas (filtro, tamanho da
-  janela, arquitetura) não foram variadas.
+- **Três sementes, uma configuração.** As sementes variaram (Resultado 5); filtro, tamanho da
+  janela e arquitetura, não.
 - **O corte 0,5 não serve para todos.** A área ROC não depende do corte, mas a acurácia sim: no
   CSP + LDA, o mesmo corte faz uma pessoa receber "intenção" em quase tudo e outra quase nunca. Uso
   real exigiria calibrar o corte em cada pessoa.
 - **A nota do modelo não é probabilidade.** Não foi calibrada: 0,8 não quer dizer 80% de chance.
-- **Só 2 dias por pessoa,** juntos no treino e no teste. Não dá para saber se o modelo continua
-  valendo semanas depois.
 - **Um equipamento, um laboratório.** 22 eletrodos, 250 Hz, mesma montagem. Outro equipamento não
   foi testado.
-- **Embeddings congelados.** O CBraMod foi usado sem ajuste, com trechos de 1 s. O resultado mede
-  o que o pré-treino já sabia, não o que o modelo consegue aprender.
 
 ### O que não se pode concluir
 
 | não se pode dizer que... | por quê |
 |---|---|
-| o modelo detecta intenção **motora** | a resposta visual à seta foi descartada (janela mais tardia), mas atenção e expectativa também mudam depois da seta, e não foi feita análise de quais eletrodos ou ritmos pesam na decisão |
+| o modelo detecta **só** intenção motora | há informação motora, mas fraca e desigual entre pessoas; os olhos também contribuem, e não se sabe quais eletrodos e ritmos o EEGNet usa |
 | o método serve para pacientes ou para uso clínico | só há voluntários saudáveis, em laboratório, com o momento da tentativa marcado pela tela |
 | o modelo funciona bem em qualquer pessoa nova | a área vai de 0,72 a 0,96 entre as 9; com tão poucas pessoas, a faixa real pode ser maior |
 | o EEGNet é melhor que o CSP + LDA em geral | ganhou nas 9 pessoas e com 3 sementes, mas com um filtro e uma arquitetura; outra configuração do CSP + LDA (mais filtros, outra faixa) não foi testada |
-| o CBraMod não serve para esta tarefa | só foi testado congelado e com votação de vizinhos; com ajuste fino o resultado pode ser outro |
+| o CBraMod não serve para esta tarefa | só foi testado congelado, com votação de vizinhos (0,54) e com uma regressão (0,64); com ajuste fino o resultado pode ser outro |
 | não há vazamento nenhum | a pessoa de teste nunca entra no treino e não há trechos copiados; outros caminhos, como a ordem das tentativas, não foram testados |
 | o sinal identifica uma pessoa | 25,4% dos vizinhos são da mesma pessoa (acaso: 11,1%): é um indício de "impressão digital", não um teste de reidentificação |
 | o tipo de movimento ou o ruído não importam | a diferença foi pequena (82% a 86% das intenções detectadas por movimento), mas com 9 pessoas o teste tem pouca força para achar uma |
@@ -664,3 +655,5 @@ Vale para todo o projeto. Os números vêm de [`outputs/metricas.json`](outputs/
   registro da execução ficam no repositório.
 - **Dados fora do repositório.** A licença (CC BY-ND 4.0) impede redistribuir o sinal e os vetores de
   embedding. A reprodução depende de o MOABB e o Hugging Face continuarem servindo os arquivos.
+- **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 1 h em CPU.
+- **Etapas em sequência:** `treino` e `embeddings` poderiam rodar em paralelo; o ganho seria de ~3 min.

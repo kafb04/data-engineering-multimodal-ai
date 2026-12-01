@@ -11,7 +11,7 @@ import torch
 from braindecode.datasets import MOABBDataset
 from braindecode.preprocessing import Preprocessor, create_windows_from_events, preprocess
 
-from src.ingest import CLASS_MAP, DATASET_NAME, build_fact_table
+from pipeline.ingestao import CLASS_MAP, DATASET_NAME, build_fact_table
 
 ROOT = Path(__file__).resolve().parents[1]
 SEED = 42

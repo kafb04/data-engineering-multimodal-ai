@@ -1,0 +1,31 @@
+{
+  "etapa": "origem_do_sinal",
+  "status": "ok",
+  "inicio": "2026-12-01T00:50:27",
+  "duracao_s": 85.9,
+  "comando": "python -m src.origem_do_sinal",
+  "depende_de": [
+    "embeddings"
+  ],
+  "entradas": {
+    "src/origem_do_sinal.py": "sha256:be91a4b042e8b08bbdbb783b491f90599cd3b8c2b7484eab5c992dd104384e8c",
+    "src/evaluate.py": "sha256:0cfffb833ceb1eb72cb442371ff8097af6a950410df77225ebef3f024d8f7942",
+    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
+    "src/train.py": "sha256:f760d48279c18a4abf7bffc7e94c0edfa27b2211b8f203ec0c141c6640e3c6ed",
+    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
+    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0",
+    "data/embeddings/embedding_vectors.parquet": "sha256:b96b9c5b083470239546aab69430b954314ccd7abc58c2d37ea324dcee5a8dab"
+  },
+  "entradas_externas": [
+    "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)"
+  ],
+  "saidas": {
+    "outputs/origem_do_sinal.json": "sha256:53a45efe35fd3812b142932a41fef4f5908313bdf2233c18973252250c39bd89",
+    "figuras/origem_do_sinal.png": "sha256:824b84b4f9b0ea110c698ed840cc7bb11787057b075dad521abfeb4ff0326644"
+  },
+  "semente": null,
+  "commit": "f123b36+alteracoes",
+  "python": "3.12.13",
+  "sistema": "Windows-11-10.0.26200-SP0"
+}

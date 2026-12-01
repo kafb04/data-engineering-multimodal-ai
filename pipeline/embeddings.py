@@ -7,11 +7,11 @@ buscas de 10 vizinhos por cosseno:
 
 - `todos`: cada trecho contra todos os outros, para achar cópias e medir o peso da pessoa;
 - `treino`: cada pessoa contra as tentativas sem ruído das 7 que treinam no mesmo fold de
-  `src.train`, para a votação.
+  `pipeline.treino`, para a votação.
 
 Os vetores ficam em `embedding_vectors.parquet`, só local (licença CC BY-ND e ~180 MB).
 
-Uso: `python -m src.embed`.
+Uso: `python -m pipeline.embeddings`.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ from scipy.signal import welch
 from sklearn.manifold import TSNE
 from sklearn.neighbors import NearestNeighbors
 
-from src.samples import N_TRIALS, ROOT, SEED, folds, load_samples
+from pipeline.amostras import N_TRIALS, ROOT, SEED, folds, load_samples
 
 OUT_DIR = ROOT / "data" / "embeddings"
 HF_REPO = "braindecode/cbramod-pretrained"

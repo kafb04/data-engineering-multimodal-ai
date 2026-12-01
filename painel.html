@@ -243,6 +243,7 @@ const DESCRICAO = {
   embeddings: "CBraMod congelado: embeddings de 10.368 trechos e busca dos 10 vizinhos mais parecidos.",
   avaliacao: "Métricas por pessoa, testes de Wilcoxon com Holm e 8 figuras.",
   robustez: "Opcional: o treino com outras sementes e com a janela de intenção mais tardia.",
+  origem_do_sinal: "Opcional: de onde vem o sinal (esquerda × direita, só os olhos, ritmos mu e beta, CBraMod com regressão)."
 };
 // [arquivo, etapa cujo dado a figura mostra, etapa que a grava, rótulo]
 const FIGURAS = [
@@ -256,6 +257,7 @@ const FIGURAS = [
   ["matriz_confusao.png", "avaliacao", "avaliacao", "Matriz de confusão"],
   ["exemplos_acertos_erros.png", "avaliacao", "avaliacao", "Acertos e erros"],
   ["robustez.png", "robustez", "robustez", "Robustez"],
+  ["origem_do_sinal.png", "origem_do_sinal", "origem_do_sinal", "Origem do sinal"],
 ];
 const FONTES = {
   MOABB: ["MOABB · BNCI2014_001", "BCI Competition IV 2a: EEG de imaginação de movimento, Universidade de Graz (Tangermann et al., 2012).", [
@@ -283,15 +285,16 @@ const ROTULO = { aguardando: "Na fila", rodando: "Em execução", ok: "Concluíd
                  nao_rodou: "Não executada", pulado: "Fora da execução · saída gravada", opcional: "Opcional · não incluída",
                  interrompido: "Interrompida" };
 const NOME = { ingestao: "Ingestão", qualidade: "Qualidade", treino: "Treino", testes_predicoes: "Testes das predições",
-               embeddings: "Embeddings", avaliacao: "Avaliação", robustez: "Robustez" };
+               embeddings: "Embeddings", avaliacao: "Avaliação", robustez: "Robustez",
+               origem_do_sinal: "Origem do sinal" };
 const nome = n => NOME[n] || n;  // o identificador da etapa segue em comandos, arquivos e registros
 const NS = "http://www.w3.org/2000/svg", NW = 190, NH = 74;
 // posição [coluna, linha] de cada etapa, escolhida para nenhuma seta atravessar uma caixa
 const GRADE = { ingestao: [0, 1], qualidade: [1, 1], embeddings: [2, 0], treino: [2, 2],
-                testes_predicoes: [3, 2], robustez: [3, 3], avaliacao: [4, 1] };
+                testes_predicoes: [3, 2], robustez: [3, 3], avaliacao: [4, 1], origem_do_sinal: [4, 0] };
 const X = c => c * 240, Y = r => 84 + r * 94;
 const COR = { ingestao: "#4c9aff", qualidade: "#3ecf8e", treino: "#b38cff", testes_predicoes: "#3ecf8e",
-              embeddings: "#ffb547", avaliacao: "#ff7eb6", robustez: "#8e9bb8" };
+              embeddings: "#ffb547", avaliacao: "#ff7eb6", robustez: "#8e9bb8", origem_do_sinal: "#8e9bb8" };
 let dag = {}, pos = {}, arestas = [], estado = {}, inicioEtapa = {}, duracao = {}, selecionada = null;
 let atual = null, t0 = null, rodando = false, ultimaLinha = {}, resultado = {}, progresso = {}, novas = 0;
 let naExecucao = [], testes = {}, ultimaDuracao = {}, velhas = {};  // velhas: etapa -> entradas que mudaram
@@ -541,6 +544,8 @@ function ler(n, linha) {
     const v = m[1].match(/0\.\d+/g).map(Number);
     resultado[n] = `EEGNet ${Math.min(...v).toFixed(2)}–${Math.max(...v).toFixed(2)}`.replaceAll(".", ",");
   }
+  else if ((m = linha.match(/^lateralidade_depois_da_seta: área ROC média ([\d.]+)/)))
+    resultado[n] = `Esquerda × direita ${m[1].replace(".", ",")}`;
 }
 
 // um painel por etapa, na ordem do DAG, com as figuras que mostram o resultado dela

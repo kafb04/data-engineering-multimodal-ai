@@ -1,8 +1,8 @@
 {
   "etapa": "qualidade",
   "status": "ok",
-  "inicio": "2026-12-01T00:00:49",
-  "duracao_s": 11.1,
+  "inicio": "2026-12-01T10:03:23",
+  "duracao_s": 30.9,
   "comando": "python -m dbt.cli.main build --exclude source:predictions --project-dir dbt --profiles-dir dbt",
   "depende_de": [
     "ingestao"
@@ -24,7 +24,7 @@
     "data/gold/gold_valid_trials.parquet": "sha256:7c79e399b6efaf36b71d9d38bdd1f7d04ff797dac6af6c0a793f10d47f535a9f"
   },
   "semente": null,
-  "commit": "5401d3a+alteracoes",
+  "commit": "f123b36+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

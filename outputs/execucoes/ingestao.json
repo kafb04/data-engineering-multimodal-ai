@@ -1,12 +1,12 @@
 {
   "etapa": "ingestao",
   "status": "ok",
-  "inicio": "2026-11-26T00:26:26",
-  "duracao_s": 70.6,
-  "comando": "python -m src.ingest",
+  "inicio": "2026-12-01T10:01:41",
+  "duracao_s": 101.3,
+  "comando": "python -m pipeline.ingestao",
   "depende_de": [],
   "entradas": {
-    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232"
+    "pipeline/ingestao.py": "sha256:5fed6fb58d830a2232ae2904d399fd45c68584a94a65262261f90a78b479c915"
   },
   "entradas_externas": [
     "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)"
@@ -20,7 +20,7 @@
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
   },
   "semente": null,
-  "commit": "a999285+alteracoes",
+  "commit": "f123b36+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

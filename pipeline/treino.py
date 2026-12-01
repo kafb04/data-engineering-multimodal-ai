@@ -5,7 +5,7 @@ depois da seta, quando ela já sumiu). A avaliação deixa uma pessoa de fora: p
 a seguinte na lista valida (época do EEGNet) e as outras 7 treinam. Treino e validação usam só
 tentativas sem ruído; o teste usa todas.
 
-Uso: `python -m src.train`.
+Uso: `python -m pipeline.treino`.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 
-from src.samples import ROOT, SEED, folds, load_samples, set_seed
+from pipeline.amostras import ROOT, SEED, folds, load_samples, set_seed
 
 MODELS_DIR = ROOT / "models"
 OUT_DIR = ROOT / "data" / "predictions"

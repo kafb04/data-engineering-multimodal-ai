@@ -1,6 +1,6 @@
 """Ingestão do BCI IV 2a em tabelas do esquema estrela (Parquet), uma pessoa por vez.
 
-Uso: `python -m src.ingest`.
+Uso: `python -m pipeline.ingestao`.
 """
 from __future__ import annotations
 

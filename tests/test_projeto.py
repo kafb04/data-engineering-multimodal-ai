@@ -15,9 +15,9 @@ import numpy as np
 import pandas as pd
 
 import run_pipeline
-from src.evaluate import holm, to_json
-from src.ingest import build_fact_table
-from src.samples import SEED, SUBJECTS, folds
+from pipeline.avaliacao import holm, to_json
+from pipeline.ingestao import build_fact_table
+from pipeline.amostras import SEED, SUBJECTS, folds
 
 
 class TestDivisao(unittest.TestCase):
@@ -66,13 +66,33 @@ class TestIngestao(unittest.TestCase):
 
 class TestCopias(unittest.TestCase):
     def test_copia_barra_os_embeddings(self):
-        from src.embed import copies
+        from pipeline.embeddings import copies
         nb = pd.DataFrame({"pool": ["todos", "todos", "todos", "treino"],
                            "same_trial": [True, False, False, False],
                            "cosine_sim": [0.999, 0.995, 0.5, 0.999]})
         # mesma tentativa e busca "treino" não contam; só o par 0,995 entre tentativas diferentes
         self.assertEqual(copies(nb, ["a", "b", "a"]), (1, 1))
         self.assertEqual(copies(nb.iloc[[0, 2, 3]], ["a", "b"]), (0, 0))
+
+
+class TestReadme(unittest.TestCase):
+    def test_numeros_do_readme_batem_com_as_saidas(self):
+        """Se uma execução mudar algum destes números, o README desatualizado falha aqui."""
+        def ler(nome):
+            return json.loads((run_pipeline.RAIZ / "outputs" / nome).read_text(encoding="utf-8"))
+
+        def br(valor, casas=2):
+            return f"{valor:.{casas}f}".replace(".", ",")
+
+        metricas, analises = ler("metricas.json"), ler("origem_do_sinal.json")
+        resumo, vizinho = metricas["modelos"]["resumo_entre_pessoas"], metricas["embeddings"]["vizinho_da_mesma_pessoa"]
+        esperados = [br(resumo[modelo]["auc"]["mean"]) for modelo in ("csp_lda", "eegnet", "knn")]
+        esperados += [br(100 * vizinho[chave], 1) + "%" for chave in ("obtido", "acaso")]
+        esperados += [br(analises[chave]["auc_media"]) for chave in
+                      ("lateralidade_depois_da_seta", "lateralidade_antes_da_seta", "olhos_eog", "cbramod_sonda_linear")]
+        readme = (run_pipeline.RAIZ / "README.md").read_text(encoding="utf-8")
+        for valor in esperados:
+            self.assertIn(valor, readme)
 
 
 class TestOrquestrador(unittest.TestCase):

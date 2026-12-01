@@ -24,9 +24,9 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 REGISTROS = RAIZ / "outputs" / "execucoes"
-SEMENTE = 42  # a mesma de src.samples.SEED, repetida para o orquestrador não importar o torch
+SEMENTE = 42  # a mesma de pipeline.amostras.SEED, repetida para o orquestrador não importar o torch
 MOABB = "MOABB BNCI2014_001 (baixado na 1ª execução para ~/mne_data)"
-CBRAMOD = "Hugging Face braindecode/cbramod-pretrained (commit fixo em src/embed.py)"
+CBRAMOD = "Hugging Face braindecode/cbramod-pretrained (commit fixo em pipeline/embeddings.py)"
 
 
 def dbt(*args):
@@ -35,9 +35,9 @@ def dbt(*args):
 
 ETAPAS = {
     "ingestao": {
-        "comando": ["-m", "src.ingest"],
+        "comando": ["-m", "pipeline.ingestao"],
         "depende_de": [],
-        "entradas": ["src/ingest.py"],
+        "entradas": ["pipeline/ingestao.py"],
         "externas": [MOABB],
         "saidas": ["data/processed"],
     },
@@ -48,9 +48,9 @@ ETAPAS = {
         "saidas": ["data/gold"],
     },
     "treino": {
-        "comando": ["-m", "src.train"],
+        "comando": ["-m", "pipeline.treino"],
         "depende_de": ["qualidade"],
-        "entradas": ["src/train.py", "src/samples.py", "src/ingest.py",
+        "entradas": ["pipeline/treino.py", "pipeline/amostras.py", "pipeline/ingestao.py",
                      "data/processed/fact_trial.parquet"],
         "externas": [MOABB],
         "saidas": ["models", "data/predictions"],
@@ -63,18 +63,18 @@ ETAPAS = {
         "saidas": [],
     },
     "embeddings": {
-        "comando": ["-m", "src.embed"],
+        "comando": ["-m", "pipeline.embeddings"],
         "depende_de": ["qualidade"],
-        "entradas": ["src/embed.py", "src/samples.py", "src/ingest.py",
+        "entradas": ["pipeline/embeddings.py", "pipeline/amostras.py", "pipeline/ingestao.py",
                      "data/processed/fact_trial.parquet"],
         "externas": [MOABB, CBRAMOD],
         "saidas": ["data/embeddings", "figuras/pares_vizinhos.png"],
         "semente": SEMENTE,
     },
     "avaliacao": {
-        "comando": ["-m", "src.evaluate"],
+        "comando": ["-m", "pipeline.avaliacao"],
         "depende_de": ["testes_predicoes", "embeddings"],
-        "entradas": ["src/evaluate.py", "src/embed.py", "src/samples.py", "src/ingest.py",
+        "entradas": ["pipeline/avaliacao.py", "pipeline/embeddings.py", "pipeline/amostras.py", "pipeline/ingestao.py",
                      "data/processed", "data/gold", "data/predictions",
                      "data/embeddings/fact_embedding.parquet",
                      "data/embeddings/fact_neighbor.parquet"],
@@ -82,14 +82,24 @@ ETAPAS = {
         "saidas": ["outputs/metricas.json", "figuras"],
     },
     "robustez": {
-        "comando": ["-m", "src.robustez"],
+        "comando": ["-m", "pipeline.robustez"],
         "depende_de": ["treino"],
-        "entradas": ["src/robustez.py", "src/train.py", "src/samples.py", "src/ingest.py",
-                     "src/evaluate.py", "data/processed/fact_trial.parquet",
+        "entradas": ["pipeline/robustez.py", "pipeline/treino.py", "pipeline/amostras.py", "pipeline/ingestao.py",
+                     "pipeline/avaliacao.py", "data/processed/fact_trial.parquet",
                      "data/predictions/fact_prediction.parquet"],
         "externas": [MOABB],
         "saidas": ["outputs/robustez.json", "figuras/robustez.png"],
         "semente": SEMENTE,
+        "opcional": True,
+    },
+    "origem_do_sinal": {
+        "comando": ["-m", "pipeline.origem_do_sinal"],
+        "depende_de": ["embeddings"],
+        "entradas": ["pipeline/origem_do_sinal.py", "pipeline/avaliacao.py", "pipeline/embeddings.py", "pipeline/treino.py", "pipeline/amostras.py",
+                     "pipeline/ingestao.py", "data/processed/fact_trial.parquet",
+                     "data/embeddings/embedding_vectors.parquet"],
+        "externas": [MOABB],
+        "saidas": ["outputs/origem_do_sinal.json", "figuras/origem_do_sinal.png"],
         "opcional": True,
     },
 }
@@ -124,7 +134,7 @@ def linha_de_comando(etapa):
 def commit():
     def git(*args):
         return subprocess.run(["git", *args], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
-    codigo = ["src", "dbt", "run_pipeline.py", "pyproject.toml", "uv.lock"]
+    codigo = ["pipeline", "dbt", "run_pipeline.py", "pyproject.toml", "uv.lock"]
     alterado = git("status", "--porcelain", "--", *codigo)
     return git("rev-parse", "--short", "HEAD") + ("+alteracoes" if alterado else "")
 

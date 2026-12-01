@@ -1,14 +1,14 @@
-"""Robustez dos resultados de `src.train`: outras sementes e janela de intenção mais tardia.
+"""Robustez dos resultados de `pipeline.treino`: outras sementes e janela de intenção mais tardia.
 
 - Sementes 43 e 44: o mesmo treino com outra inicialização e outra ordem dos lotes.
 - Janela de 2,0 a 3,5 s depois da seta: a seta some 1,25 s depois de aparecer, e a resposta visual
   a isso cai no começo da janela original (1,5 a 3,0 s). Se a área ROC se mantém com a janela
   mais tardia, o acerto não vem dessa resposta.
 
-Cada variante repete as 9 rodadas de `src.train` e é comparada pessoa a pessoa com as predições
+Cada variante repete as 9 rodadas de `pipeline.treino` e é comparada pessoa a pessoa com as predições
 dele. Grava `outputs/robustez.json` e `figuras/robustez.png`.
 
-Uso: `python -m src.robustez` (~2,5 h em CPU; fica fora da execução padrão do pipeline).
+Uso: `python -m pipeline.robustez` (~2,5 h em CPU; fica fora da execução padrão do pipeline).
 """
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from scipy import stats
 
-from src.evaluate import FIG_DIR, MODELS, OUT_DIR, PALETTE, per_subject, save, to_json
-from src.samples import ROOT, SEED, folds, load_samples
-from src.train import BAND, INTENTION, REST, SFREQ, run_fold
+from pipeline.avaliacao import FIG_DIR, MODELS, OUT_DIR, PALETTE, per_subject, save, to_json
+from pipeline.amostras import ROOT, SEED, folds, load_samples
+from pipeline.treino import BAND, INTENTION, REST, SFREQ, run_fold
 
 LATE = (2.0, 3.5)
 VARIANTS = {"semente_43": (43, INTENTION), "semente_44": (44, INTENTION), "janela_tardia": (SEED, LATE)}

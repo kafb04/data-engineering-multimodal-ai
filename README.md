@@ -264,9 +264,8 @@ Os dois recebem o mesmo sinal e devolvem a probabilidade de intenção por trech
 
 <img src="figuras/curvas_treino.png" width="720" alt="Perda do EEGNet e área ROC na validação por época, nas 9 rodadas">
 
-O erro no treino (azul) cai sempre; o da validação (laranja) para de cair perto da época 15. A área
-ROC na validação (direita, uma linha cinza por rodada) também estabiliza, perto de 0,86. **A época
-guardada é a melhor de cada rodada na validação** (entre a 20ª e a 40ª).
+O erro na validação (laranja) para de cair perto da época 15, e a área ROC na validação (uma linha
+por rodada) estabiliza perto de 0,86. Fica guardada a melhor época de cada rodada (entre a 20ª e a 40ª).
 
 ### Resultado 2 — O EEGNet detecta a intenção em todas as pessoas
 
@@ -288,31 +287,25 @@ guardada é a melhor de cada rodada na validação** (entre a 20ª e a 40ª).
 
 <img src="figuras/matriz_confusao.png" width="720" alt="Matriz de confusão dos três modelos nas 9 pessoas de teste">
 
-Cada linha separa os trechos de uma classe pelo que o modelo respondeu (corte 0,5); os acertos
-estão na diagonal.
+Corte 0,5; os acertos estão na diagonal.
 
-- **EEGNet:** 31% dos repousos viram "intenção", contra 16% das intenções que viram "repouso".
-- **CSP + LDA:** o corte 0,5 não vale para todas as pessoas. Em uma, o modelo responde "intenção"
-  em quase tudo (só 3% dos repousos certos); em outra, acha só 23% das intenções.
+- **EEGNet:** 31% dos repousos viram "intenção"; só 16% das intenções viram "repouso".
+- **CSP + LDA:** o corte 0,5 não serve para todos. Numa pessoa acerta só 3% dos repousos; noutra,
+  só 23% das intenções.
 - **Nem o movimento nem o ruído pesam:** o EEGNet detecta de 82% a 86% das intenções de cada
-  movimento imaginado e acerta 77,0% dos trechos sem ruído e 75,5% dos com ruído.
+  movimento e acerta 77,0% dos trechos limpos e 75,5% dos com ruído.
 
 ### Resultado 4 — Exemplos de acertos e erros
 
 <img src="figuras/exemplos_acertos_erros.png" width="720" alt="Sinal de C3, Cz e C4 nos trechos em que o EEGNet mais acertou e mais errou">
 
-Os quatro trechos em que o EEGNet teve mais certeza, certo ou errado (lista em
-`outputs/metricas.json`, chave `exemplos_eegnet`). Cada linha mostra a tentativa inteira; a faixa
-forte é o trecho que o modelo avaliou.
+Os quatro trechos de maior certeza do EEGNet, certos ou errados (`exemplos_eegnet` em
+`outputs/metricas.json`); a faixa forte é o trecho avaliado.
 
-- **Os dois extremos vêm da mesma pessoa:** a intenção mais clara e o repouso mais confundido são
-  da A09, a pior pessoa no teste (área 0,72). No repouso errado, o sinal já oscila forte antes da
-  seta; para o modelo, isso parece intenção.
-- **A intenção perdida é uma tentativa marcada com ruído** (A06): um desvio grande perto de 1,4 s
-  invade o começo do trecho. Os autores marcaram esse ruído, e por isso a tentativa ficou fora do
-  treino, mas entra no teste.
-- **O acerto mais seguro de repouso** (A08) tem sinal regular nos três eletrodos, sem mudança entre
-  antes e depois da seta.
+- **A intenção mais clara e o repouso mais confundido são da A09**, a pior pessoa (0,72). No repouso
+  errado, o sinal já oscila forte antes da seta, o que para o modelo parece intenção.
+- **A intenção perdida (A06) tem ruído marcado** perto de 1,4 s: ficou fora do treino, mas entra no teste.
+- **O repouso mais seguro (A08)** tem sinal regular, sem mudança entre antes e depois da seta.
 
 ### Resultado 5 — O resultado não depende da semente nem da resposta visual à seta
 
@@ -326,18 +319,16 @@ Duas checagens ([`pipeline/robustez.py`](pipeline/robustez.py), etapa opcional `
 | **Janela de intenção mais tardia** (2,0 a 3,5 s) | a seta some 1,25 s depois de aparecer, e a resposta visual a isso cai no começo da janela original (1,5 s) | EEGNet: 0,86 → 0,84, diferença não significativa (Wilcoxon, p = 0,10). CSP + LDA: 0,675 → 0,698, **subiu nas 9 pessoas** (p = 0,004) |
 
 - **A semente original foi a de menor área:** o número reportado é conservador.
-- **A resposta visual não explica o acerto:** começando 750 ms depois de a seta sumir, o EEGNet
-  mantém a área e o CSP + LDA, que mede a potência do sinal em filtros espaciais, melhora em todas
-  as pessoas. A informação que separa as classes dura toda a imaginação do movimento; não é um pico
-  logo depois da seta.
+- **A resposta visual não explica o acerto:** 750 ms depois de a seta sumir, o EEGNet mantém a área
+  e o CSP + LDA melhora. A informação dura toda a imaginação; não é um pico logo após a seta.
 
 ### Resultado 6 — De onde vem o sinal: há informação motora, e os olhos explicam uma parte menor
 
 <img src="figuras/origem_do_sinal.png" width="900" alt="Variação dos ritmos mu e beta por eletrodo e área ROC das quatro análises em cada pessoa">
 
-O repouso é a espera antes da seta, então atenção e expectativa também mudam entre os dois trechos.
-Quatro análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), etapa opcional
-`origem_do_sinal`) verificam de onde vem o que separa os trechos, nas mesmas 9 rodadas:
+Como o repouso é a espera antes da seta, atenção e expectativa também mudam entre os trechos. Quatro
+análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), etapa opcional), nas mesmas
+9 rodadas, verificam de onde vem a separação:
 
 | análise | por quê | resultado |
 |---|---|---|
@@ -346,25 +337,21 @@ Quatro análises ([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py), 
 | **Repouso × intenção só com os 3 canais dos olhos** (EOG) | piscadas e movimento dos olhos mudam com a seta e vazam para o EEG | área média **0,60**, acima do acaso nas 9 pessoas (p = 0,008 depois de Holm), bem abaixo dos 0,86 do EEGNet com os 22 eletrodos |
 | **Ritmos por eletrodo** (intenção − repouso) | imaginar movimento derruba a potência mu e beta sobre o córtex motor | beta cai sobre C3, Cz e C4 (cerca de −0,2 dB) e sobe atrás (Pz, POz); mu **não** cai: sobe um pouco na frente e atrás |
 
-- **Há informação motora:** depois da seta o lado imaginado é reconhecido em pessoas novas, e antes
-  dela não. Mas o efeito é fraco e desigual: em duas pessoas o modelo erra o lado mais do que acerta.
-- **Os olhos carregam parte do sinal:** sozinhos chegam a 0,60. Não explicam os 0,86 do EEGNet,
-  mas parte do acerto pode vir deles, e o EEGNet não foi treinado sem esse componente.
-- **Os ritmos apontam em parte para o córtex motor:** a queda de beta é central, como esperado; a de
-  mu não aparece na média das quatro classes (pés e língua não produzem a queda lateral típica das mãos).
+- **Há informação motora**, mas fraca e desigual: em duas pessoas o lado é mais errado que acertado.
+- **Os olhos carregam parte do sinal:** não explicam os 0,86, mas o EEGNet não foi treinado sem eles.
+- **Os ritmos apontam em parte para o córtex motor:** beta cai no centro, como esperado; mu não, na
+  média das quatro classes (pés e língua não produzem a queda lateral típica das mãos).
 
 ### Resposta
 
-**Sim.** O EEGNet separa repouso de intenção em pessoas que nunca viu (área 0,86 em média), e a pior
-pessoa ainda fica em 0,72. O resultado se mantém com outras sementes e com uma janela que começa
-depois da resposta visual à seta. O sinal tem informação motora: o lado imaginado é reconhecido
-depois da seta (0,63) e não antes (0,51), e a potência beta cai sobre o córtex motor. Os olhos
-explicam uma parte menor (0,60 sozinhos). A área varia entre pessoas (0,72 a 0,96); os limites do
-estudo estão em [o que não se pode concluir](#o-que-não-se-pode-concluir).
+**Sim.** O EEGNet separa repouso de intenção em pessoas que nunca viu (área 0,86, de 0,72 a 0,96),
+com outras sementes e com a janela mais tardia. Há informação motora (lado reconhecido depois da
+seta, 0,63, e não antes, 0,51; beta cai sobre o córtex motor), e os olhos explicam uma parte menor
+(0,60). Limites em [o que não se pode concluir](#o-que-não-se-pode-concluir).
 
-**Mudança desde as Aulas 04 e 05:** antes havia uma única divisão (treino A01–A05, teste A08–A09) e
-o EEGConformer chegava a 0,60. Nas mesmas duas pessoas, o EEGNet chega a 0,84 (A08) e 0,72 (A09).
-Mudaram o modelo, o pré-processamento e o número de pessoas no treino (7 em vez de 5).
+**Desde as Aulas 04 e 05:** com uma divisão única (treino A01–A05, teste A08–A09), o EEGConformer
+chegava a 0,60; nessas pessoas o EEGNet chega a 0,84 (A08) e 0,72 (A09), com outro modelo,
+pré-processamento e 7 pessoas no treino em vez de 5.
 
 ---
 
@@ -385,36 +372,33 @@ flowchart LR
     V --> Q3["votação:<br/>repouso ou intenção?"]
 ```
 
-- **Embedding:** lista de números que resume o trecho. Trechos parecidos têm embeddings próximos (**vizinhos**).
+- **Embedding:** números que resumem o trecho; trechos parecidos ficam próximos (**vizinhos**).
 - **CBraMod:** Wang et al., ICLR 2025, [arXiv:2412.07236](https://arxiv.org/abs/2412.07236), pesos
-  `braindecode/cbramod-pretrained` (commit `584cdc4`). O trecho é preparado como no pré-treino:
-  200 medições por segundo, filtro 0,3–75 Hz e janelas de 1 s.
-- **Congelado:** os pesos não mudam, então mede só o que o modelo já sabia do pré-treino, feito sem estes dados.
-- **Duas buscas exatas por cosseno** ([`pipeline/embeddings.py`](pipeline/embeddings.py)): cada trecho contra **todos** os
-  outros (cópias e peso da pessoa) e cada trecho da pessoa de teste contra os trechos sem ruído das
-  **7 pessoas de treino da mesma rodada** da Tarefa 4 (votação).
+  `braindecode/cbramod-pretrained` (commit `584cdc4`), com o trecho preparado como no pré-treino
+  (200 Hz, filtro 0,3–75 Hz, janelas de 1 s). **Congelado**: mede só o que o pré-treino já sabia.
+- **Duas buscas por cosseno** ([`pipeline/embeddings.py`](pipeline/embeddings.py)): cada trecho
+  contra **todos** os outros (cópias e pessoa) e cada trecho de teste contra os trechos limpos das
+  **7 pessoas de treino da mesma rodada** (votação).
 
 ### Resultado 1 — Nenhuma cópia
 
 <img src="figuras/semelhanca_vizinhos.png" width="520" alt="Histograma da semelhança com o vizinho mais parecido">
 
-Semelhança (cosseno) de cada trecho com o vizinho mais parecido de outra tentativa. O maior valor é
-**0,55**; cópia seria perto de **0,99** (linha tracejada). Nenhum par passa de 0,99 e nenhum sinal se
-repete (mesmo hash). A checagem barra o pipeline: se achar uma cópia, a etapa `embeddings` falha e a
-`avaliacao` não roda, para que nenhuma métrica saia inflada.
+A maior semelhança com outra tentativa é **0,55**; cópia seria perto de **0,99** (tracejado), e
+nenhum sinal se repete (mesmo hash). Uma cópia faria a etapa `embeddings` falhar e a `avaliacao`
+não rodar, para nenhuma métrica sair inflada.
 
 <img src="figuras/pares_vizinhos.png" width="700" alt="Espectro de um trecho ao lado do vizinho mais parecido em outra pessoa">
 
-Inspeção dos pares de maior, mediana e menor semelhança entre pessoas diferentes (espectro em C3, Cz
-e C4). Mesmo o par mais parecido (1ª fileira) junta pessoas e classes diferentes: um repouso de A08 e
-uma intenção de A02.
+Pares de maior, mediana e menor semelhança entre pessoas (espectro em C3, Cz e C4). Até o mais
+parecido junta pessoas e classes diferentes: um repouso de A08 e uma intenção de A02.
 
 ### Resultado 2 — O modelo agrupa por pessoa, não por intenção
 
 <img src="figuras/tsne.png" width="720" alt="Mapa t-SNE colorido por pessoa e por tipo de trecho">
 
-Embeddings projetados em 2 dimensões (t-SNE). À esquerda, cor = pessoa: A09 (azul-claro) forma um
-grupo próprio. À direita, cor = trecho: repouso e intenção se misturam.
+Projeção t-SNE. Por pessoa (esquerda), A09 forma um grupo próprio; por trecho (direita), repouso e
+intenção se misturam.
 
 | o vizinho é... | acaso | obtido |
 |---|---|---|
@@ -423,24 +407,21 @@ grupo próprio. À direita, cor = trecho: repouso e intenção se misturam.
 
 ### Resultado 3 — Votar pelos vizinhos fica perto do acaso
 
-Cada trecho de teste recebe a fração dos seus 10 vizinhos que são "intenção". Área ROC média de
-**0,54** (0,48 a 0,59), abaixo do CSP + LDA e do EEGNet em todas as pessoas
-([Resultado 2 da Tarefa 4](#resultado-2--o-eegnet-detecta-a-intenção-em-todas-as-pessoas)).
+A nota de cada trecho é a fração dos 10 vizinhos que são "intenção": área média de **0,54** (0,48 a
+0,59), abaixo dos outros dois modelos em todas as pessoas.
 
 ### Resultado 4 — Com uma regressão no lugar da votação, sobe para 0,64
 
-Uma regressão logística treinada sobre os mesmos embeddings, nas mesmas rodadas
-([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py)), chega a área média de **0,64**, acima do acaso nas 9
-pessoas. A informação existe nos embeddings, mas espalhada: os vizinhos mais próximos são
-escolhidos sobretudo pela pessoa, e a votação não a encontra.
+Uma regressão logística sobre os mesmos embeddings, nas mesmas rodadas
+([`pipeline/origem_do_sinal.py`](pipeline/origem_do_sinal.py)), chega a **0,64**, acima do acaso
+nas 9 pessoas. A informação existe, mas espalhada: os vizinhos são escolhidos sobretudo pela pessoa.
 
 ### Resposta
 
-- **Sem cópias:** os resultados da Tarefa 4 não foram inflados por trechos repetidos.
-- **O modelo reconhece de quem é o sinal** (impressão digital cerebral): um em cada quatro vizinhos é
-  da mesma pessoa. É o mesmo efeito que faz a área da Tarefa 4 variar tanto entre pessoas.
-- **Reconhece pouco da intenção:** congelado e sem saber o que a pessoa fazia, chega a 0,54 votando
-  pelos vizinhos e a 0,64 com uma regressão, contra 0,67 do CSP + LDA e 0,86 do EEGNet.
+- **Sem cópias:** nada da Tarefa 4 foi inflado por trechos repetidos.
+- **Reconhece de quem é o sinal** (impressão digital cerebral), o mesmo efeito que faz a área da
+  Tarefa 4 variar entre pessoas.
+- **Reconhece pouco da intenção:** 0,54 a 0,64, contra 0,67 do CSP + LDA e 0,86 do EEGNet.
 
 ---
 
@@ -485,13 +466,13 @@ flowchart LR
 | `robustez` (opcional) | `python -m pipeline.robustez` | sinal, `fact_trial`, `fact_prediction` | `outputs/robustez.json`, `figuras/robustez.png` | `treino` |
 | `origem_do_sinal` (opcional) | `python -m pipeline.origem_do_sinal` | sinal com EOG, `fact_trial`, vetores do CBraMod | `outputs/origem_do_sinal.json`, `figuras/origem_do_sinal.png` | `embeddings` |
 
-Os 39 testes do dbt rodam em dois momentos: os das tabelas de entrada **antes** de treinar (dado
-ruim não chega ao modelo) e os da tabela de predições **depois**, porque ela só existe após o treino.
+Os 39 testes do dbt rodam **antes** do treino (dado ruim não chega ao modelo) e, os das predições,
+**depois**, quando elas existem.
 
 ### Orquestração
 
-Um script só com a biblioteca padrão do Python ([`run_pipeline.py`](run_pipeline.py)) faz o papel
-do orquestrador: **coordena** (ordem e falhas) e **registra** (o que rodou, com quê e o que saiu).
+[`run_pipeline.py`](run_pipeline.py), só com a biblioteca padrão, **coordena** (ordem e falhas) e
+**registra** (o que rodou, com quê e o que saiu).
 
 ```powershell
 uv run python run_pipeline.py                        # tudo, na ordem do grafo
@@ -507,9 +488,8 @@ uv run python run_pipeline.py origem_do_sinal       # etapa opcional (~2 min): d
 | Reprocessar | basta nomear as etapas; o resto vale o que já está no disco |
 | Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída |
 
-**Por que não Airflow ou Dagster:** são 6 etapas em lote, rodadas uma vez, em uma máquina. Agenda,
-retentativas e a infraestrutura deles não seriam usadas, e o Airflow não roda direto no Windows (exigiria
-Docker). O painel abaixo cobre o que faltaria: ver o grafo das etapas, rodar a partir de uma etapa e acompanhar.
+**Por que não Airflow ou Dagster:** 6 etapas em lote, numa máquina, sem agenda nem retentativas; e
+o Airflow exigiria Docker no Windows. O painel abaixo cobre o que faltaria: ver, rodar e acompanhar.
 
 ### Painel ao vivo
 
@@ -541,12 +521,9 @@ versionados.
 uv run python -m unittest -v
 ```
 
-16 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
-(cada pessoa testada uma vez, sem sobreposição), a correção de Holm, a montagem da tabela fato e a
-marcação de ruído, a regra que barra cópias entre tentativas, o orquestrador (falha bloqueia só as
-dependentes, saída ausente ou antiga conta como falha, etapa opcional só roda quando pedida, grafo
-válido) e os números deste README, que precisam bater com `outputs/metricas.json` e
-`outputs/origem_do_sinal.json`. Rodam em 3 s.
+16 testes ([`tests/test_projeto.py`](tests/test_projeto.py)), em 3 s, do que não depende do sinal:
+divisão, correção de Holm, tabela fato e marcação de ruído, regra das cópias, orquestrador (falhas,
+saídas, etapas opcionais, grafo válido) e os números deste README, que precisam bater com as saídas.
 
 ### Registro de uma execução completa
 
@@ -577,12 +554,11 @@ e `robustez` continuam os da tabela acima. No painel, `robustez` aparece desatua
 importa de `pipeline/avaliacao.py`, que mudou; o que ela usa de lá não mudou. A etapa opcional
 `origem_do_sinal` foi criada e rodada em 01/12 (1 min 26 s).
 
-**Teste de falha:** coberto pelos testes do código (`test_falha_bloqueia_so_as_dependentes`): com
-uma etapa saindo com erro, ela fica `falhou`, a que depende dela fica `nao_rodou` (motivo:
-`depende de ['b']`) e a independente roda.
+**Teste de falha:** `test_falha_bloqueia_so_as_dependentes` mostra a etapa com erro como `falhou`,
+a dependente como `nao_rodou` e a independente rodando.
 
-Cada registro guarda também o comando, a semente, o commit do código, a versão do Python e o
-sistema. Consultam-se como qualquer tabela:
+Cada registro guarda também comando, semente, commit, versão do Python e sistema, e se consulta como
+tabela:
 
 ```sql
 SELECT etapa, status, duracao_s, commit
@@ -619,20 +595,14 @@ Os números vêm de [`outputs/metricas.json`](outputs/metricas.json) e
 
 ### Limites de generalização
 
-- **9 pessoas no total.** Cada pessoa é testada uma vez, por modelos treinados nas outras 7. A
-  média (área 0,86 no EEGNet) resume 9 números, e eles variam muito (0,72 a 0,96): uma pessoa nova
-  pode ficar fora dessa faixa.
-- **Os testes estatísticos têm pouca força.** Com 9 pessoas, o menor p possível no Wilcoxon é 0,004;
-  só diferenças que aparecem em quase todas as pessoas chegam a ser significativas. Diferenças
-  pequenas (por movimento imaginado, por ruído) não seriam detectadas.
-- **Três sementes, uma configuração.** As sementes variaram (Resultado 5); filtro, tamanho da
-  janela e arquitetura, não.
-- **O corte 0,5 não serve para todos.** A área ROC não depende do corte, mas a acurácia sim: no
-  CSP + LDA, o mesmo corte faz uma pessoa receber "intenção" em quase tudo e outra quase nunca. Uso
-  real exigiria calibrar o corte em cada pessoa.
-- **A nota do modelo não é probabilidade.** Não foi calibrada: 0,8 não quer dizer 80% de chance.
-- **Um equipamento, um laboratório.** 22 eletrodos, 250 Hz, mesma montagem. Outro equipamento não
-  foi testado.
+- **9 pessoas no total.** A média (0,86) resume 9 números que variam de 0,72 a 0,96; uma pessoa
+  nova pode ficar fora dessa faixa.
+- **Testes estatísticos com pouca força.** Com 9 pessoas, o menor p do Wilcoxon é 0,004: só
+  diferenças presentes em quase todas aparecem; as pequenas (por movimento, por ruído), não.
+- **Três sementes, uma configuração.** Filtro, janela e arquitetura não variaram.
+- **Corte e nota sem calibração.** O corte 0,5 não serve para todos (Resultado 3), e 0,8 não quer
+  dizer 80% de chance; uso real exigiria calibrar por pessoa.
+- **Um equipamento, um laboratório:** 22 eletrodos, 250 Hz, mesma montagem.
 
 ### O que não se pode concluir
 
@@ -649,11 +619,8 @@ Os números vêm de [`outputs/metricas.json`](outputs/metricas.json) e
 
 ### Reprodução
 
-- **Mesmo ambiente, mesmo resultado.** Sementes fixas e CPU: duas execuções do zero deram os mesmos
-  números. Entre versões de biblioteca, sistemas ou processadores diferentes, os pesos treinados
-  podem mudar nas últimas casas e alterar algum número. Por isso os modelos, as predições e o
-  registro da execução ficam no repositório.
-- **Dados fora do repositório.** A licença (CC BY-ND 4.0) impede redistribuir o sinal e os vetores de
-  embedding. A reprodução depende de o MOABB e o Hugging Face continuarem servindo os arquivos.
-- **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 1 h em CPU.
-- **Etapas em sequência:** `treino` e `embeddings` poderiam rodar em paralelo; o ganho seria de ~3 min.
+- **Byte a byte só no mesmo ambiente.** Outra biblioteca, sistema ou processador pode mudar as
+  últimas casas dos pesos; por isso modelos, predições e registros ficam no repositório.
+- **Dados fora do repositório** (licença): a reprodução depende do MOABB e do Hugging Face.
+- **Sem modo de amostra** (o treino leva ~1 h em CPU) e **etapas em sequência** (`treino` e
+  `embeddings` em paralelo poupariam ~3 min).

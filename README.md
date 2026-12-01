@@ -426,6 +426,9 @@ nas 9 pessoas. A informação existe, mas espalhada: os vizinhos são escolhidos
   Tarefa 4 variar entre pessoas.
 - **Reconhece pouco da intenção:** 0,54 a 0,64, contra 0,67 do CSP + LDA e 0,86 do EEGNet.
 
+Usado congelado, o CBraMod gera vetores que separam pessoas, não intenções; serviram para auditar
+os dados, e para classificar seria preciso ajuste fino.
+
 ---
 
 ## Tarefa 6 — Mapa do pipeline

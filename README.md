@@ -29,6 +29,10 @@ uv run python run_pipeline.py       # roda tudo, do download dos dados às figur
 | Internet | na primeira execução: ~750 MB de sinal (MOABB, em `~/mne_data`) e os pesos do CBraMod (Hugging Face) |
 | Tempo | de 45 min a 1 h 10 min em um computador comum (o treino leva de 39 a 64 min), mais o download na primeira vez |
 
+**Sem o uv:** o [`requirements.txt`](requirements.txt) lista as mesmas versões do `uv.lock`. Com o
+Python 3.12 instalado, `pip install -r requirements.txt` e depois `python run_pipeline.py`. Ele é
+gerado com `uv export --format requirements-txt --no-hashes --no-emit-project --locked -o requirements.txt`.
+
 **Sem rodar nada**, os resultados já estão no repositório: modelos treinados (`models/`), predições
 e tabelas (`data/`), números ([`outputs/metricas.json`](outputs/metricas.json)), figuras
 (`figuras/`) e o registro da execução que os produziu (`outputs/execucoes/`).

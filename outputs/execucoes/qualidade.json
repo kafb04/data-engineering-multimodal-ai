@@ -1,13 +1,14 @@
 {
   "etapa": "qualidade",
   "status": "ok",
-  "inicio": "2026-11-26T00:27:37",
-  "duracao_s": 10.7,
+  "inicio": "2026-12-01T00:00:49",
+  "duracao_s": 11.1,
   "comando": "python -m dbt.cli.main build --exclude source:predictions --project-dir dbt --profiles-dir dbt",
   "depende_de": [
     "ingestao"
   ],
   "entradas": {
+    "dbt/dbt_project.yml": "sha256:acf4e2d37cc705c349922fef4a347aee3666afd6881669c56a4e396c67e8438d",
     "dbt/models/gold_valid_trials.sql": "sha256:1bb6917f135a71462603a5b5ba3adabdf5516b67de6c072fa9d65627d59b6140",
     "dbt/models/schema.yml": "sha256:cf2a968a9bd4fafa163c8a0e64225175e822ff07605685964fa5a84bc216730d",
     "dbt/tests/regras_de_dominio.sql": "sha256:f237fb61aff9261adf7c244865b896b974ff8ae75f0dd1d03df5d5094bf81264",
@@ -23,7 +24,7 @@
     "data/gold/gold_valid_trials.parquet": "sha256:7c79e399b6efaf36b71d9d38bdd1f7d04ff797dac6af6c0a793f10d47f535a9f"
   },
   "semente": null,
-  "commit": "a999285+alteracoes",
+  "commit": "5401d3a+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

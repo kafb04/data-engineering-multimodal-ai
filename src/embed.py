@@ -41,6 +41,7 @@ SFREQ = 200
 BAND = (0.3, 75.0)
 REST, INTENTION = (-1.0, 0.0), (1.5, 2.5)
 K = 10
+COPY = 0.99  # cosseno a partir do qual dois trechos de tentativas diferentes contam como cópia
 PAIR_CHANNELS = ["C3", "Cz", "C4"]
 
 
@@ -73,6 +74,12 @@ def neighbors(Z, meta, query_idx, pool_idx, pool_name):
         "same_trial": q["trial_id"] == n["trial_id"],
         "model_version": MODEL_VERSION,
     })
+
+
+def copies(nb, signal_hashes):
+    """Pares de tentativas diferentes acima de COPY e sinais repetidos: cópias inflariam o teste."""
+    everyone = nb[(nb["pool"] == "todos") & ~nb["same_trial"]]
+    return int((everyone["cosine_sim"] > COPY).sum()), int(pd.Series(signal_hashes).duplicated().sum())
 
 
 def plot_pairs(X, meta, channels, pairs):
@@ -122,6 +129,9 @@ def main():
         model_version=MODEL_VERSION, tsne_x=xy[:, 0].astype(np.float32),
         tsne_y=xy[:, 1].astype(np.float32),
         signal_sha1=[hashlib.sha1(x.tobytes()).hexdigest() for x in X])
+    pairs, repeated = copies(nb, emb["signal_sha1"])
+    assert pairs == repeated == 0, (f"possíveis cópias entre tentativas: {pairs} pares com cosseno > {COPY} "
+                                    f"e {repeated} sinais repetidos; a avaliação não roda")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     emb.to_parquet(OUT_DIR / "fact_embedding.parquet", index=False)
     nb.to_parquet(OUT_DIR / "fact_neighbor.parquet", index=False)

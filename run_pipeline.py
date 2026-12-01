@@ -44,7 +44,7 @@ ETAPAS = {
     "qualidade": {
         "comando": dbt("build", "--exclude", "source:predictions"),
         "depende_de": ["ingestao"],
-        "entradas": ["dbt/models", "dbt/tests", "data/processed"],
+        "entradas": ["dbt/dbt_project.yml", "dbt/models", "dbt/tests", "data/processed"],
         "saidas": ["data/gold"],
     },
     "treino": {
@@ -74,7 +74,8 @@ ETAPAS = {
     "avaliacao": {
         "comando": ["-m", "src.evaluate"],
         "depende_de": ["testes_predicoes", "embeddings"],
-        "entradas": ["src/evaluate.py", "src/samples.py", "src/ingest.py", "data/processed", "data/gold", "data/predictions",
+        "entradas": ["src/evaluate.py", "src/embed.py", "src/samples.py", "src/ingest.py",
+                     "data/processed", "data/gold", "data/predictions",
                      "data/embeddings/fact_embedding.parquet",
                      "data/embeddings/fact_neighbor.parquet"],
         "externas": [MOABB],

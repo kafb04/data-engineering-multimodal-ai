@@ -11,7 +11,7 @@ pelo sinal, que a pessoa **quer** se mexer.
 | Tarefa 4 | modelos e avaliação | [modelos](#tarefa-4--modelos-e-avaliação) |
 | Tarefa 5 | embeddings | [vizinhos](#tarefa-5--embeddings) |
 | Tarefa 6 | pipeline automático e registrado | [mapa do pipeline](#tarefa-6--mapa-do-pipeline) |
-| | o que não se pode concluir | [LIMITACOES.md](LIMITACOES.md) |
+| | o que não se pode concluir | [limitações](#limitações-do-projeto) |
 
 ## Como reproduzir
 
@@ -350,7 +350,7 @@ Duas checagens ([`src/robustez.py`](src/robustez.py), etapa opcional `robustez`)
 média), e a pior pessoa ainda fica em 0,72. O resultado se mantém com outras sementes e com uma
 janela que começa depois da resposta visual à seta. Mas a variação entre pessoas é grande (0,72 a
 0,96), e o que o modelo aprendeu é "antes × depois da seta": atenção e expectativa também mudam
-nesse intervalo (ver [LIMITACOES.md](LIMITACOES.md)).
+nesse intervalo (ver [o que não se pode concluir](#o-que-não-se-pode-concluir)).
 
 **Mudança desde as Aulas 04 e 05:** antes havia uma única divisão (treino A01–A05, teste A08–A09) e
 o EEGConformer chegava a 0,60. Nas mesmas duas pessoas, o EEGNet chega a 0,84 (A08) e 0,72 (A09).
@@ -390,7 +390,8 @@ flowchart LR
 
 Semelhança (cosseno) de cada trecho com o vizinho mais parecido de outra tentativa. O maior valor é
 **0,55**; cópia seria perto de **0,99** (linha tracejada). Nenhum par passa de 0,99 e nenhum sinal se
-repete (mesmo hash).
+repete (mesmo hash). A checagem barra o pipeline: se achar uma cópia, a etapa `embeddings` falha e a
+`avaliacao` não roda, para que nenhuma métrica saia inflada.
 
 <img src="figuras/pares_vizinhos.png" width="700" alt="Espectro de um trecho ao lado do vizinho mais parecido em outra pessoa">
 
@@ -476,7 +477,7 @@ do orquestrador: **coordena** (ordem e falhas) e **registra** (o que rodou, com 
 ```powershell
 uv run python run_pipeline.py                        # tudo, na ordem do DAG
 uv run python run_pipeline.py embeddings avaliacao   # refaz só as etapas nomeadas
-uv run python run_pipeline.py robustez              # etapa opcional (~2,5 h), só quando nomeada
+uv run python run_pipeline.py robustez              # etapa opcional (~3,5 h), só quando nomeada
 ```
 
 | função | como |
@@ -487,7 +488,8 @@ uv run python run_pipeline.py robustez              # etapa opcional (~2,5 h), s
 | Registro | um JSON por etapa em `outputs/execucoes/`, com `sha256` de cada entrada e saída |
 
 **Por que não Airflow ou Dagster:** são 6 etapas em lote, rodadas uma vez, em uma máquina. Agenda,
-retentativas e painel não seriam usados, e o Airflow não roda direto no Windows (exigiria Docker).
+retentativas e a infraestrutura deles não seriam usadas, e o Airflow não roda direto no Windows (exigiria
+Docker). O painel abaixo cobre o que faltaria: ver o DAG, rodar a partir de uma etapa e acompanhar.
 
 ### Painel ao vivo
 
@@ -495,34 +497,43 @@ retentativas e painel não seriam usados, e o Airflow não roda direto no Window
 uv run python painel.py    # e abrir http://localhost:8000
 ```
 
-Uma página ([`painel.html`](painel.html)) funciona como painel de controle do pipeline. Em cima, o
-DAG desenhado a partir do próprio `run_pipeline.py`; embaixo, um painel por etapa, na cor da caixa,
-com a luz de estado, a duração, o resultado (tentativas, testes do dbt aprovados, predições,
-embeddings, área ROC) e as figuras que mostram esse resultado. Ao abrir, tudo vem da última execução
-registrada em `outputs/execucoes/`. A avaliação desenha a maioria das figuras, mas cada uma fica no
-painel da etapa que produziu o dado:
+Uma página ([`painel.html`](painel.html)) funciona como painel de controle do pipeline. A tela
+mostra o DAG desenhado a partir do próprio `run_pipeline.py`, com o estado e a duração de cada etapa,
+e ao lado (painel que pode ser ocultado) a área ROC média, as etapas desatualizadas e o log da execução. Ao abrir,
+tudo vem da última execução registrada em `outputs/execucoes/`.
 
-| painel | figuras |
+Clicar numa etapa abre uma janela com as ações, o resultado (tentativas, testes do dbt aprovados,
+predições, embeddings, área ROC), as figuras que mostram esse resultado e o log da etapa (ao vivo
+durante a execução); comando, entradas, saídas e o último registro com os `sha256` ficam em
+"Detalhes técnicos". A avaliação desenha a maioria das figuras, mas cada uma fica na etapa que
+produziu o dado:
+
+| etapa | resultado |
 |---|---|
 | `ingestao` | o sinal lido (C3, Cz, C4), tentativas por classe |
-| `qualidade`, `testes_predicoes` | nenhuma: o resultado são os testes do dbt |
+| `qualidade`, `testes_predicoes` | a lista dos testes do dbt, ✔ ou ✖, preenchida ao vivo |
 | `treino` | curvas de treino |
 | `embeddings` | pares de vizinhos, t-SNE, semelhança entre vizinhos |
 | `avaliacao` | área ROC por pessoa, matriz de confusão, acertos e erros |
 | `robustez` | sementes e janela tardia |
 
-Passar o mouse numa figura acende no DAG a etapa de origem (contorno cheio) e a que a desenhou
-(tracejado). Clicar numa etapa destaca o painel dela e mostra ao lado o que ela lê, o que grava e o
-último registro, com os `sha256`.
+O painel também comanda o orquestrador. No topo, **Executar pipeline completo** (as 6 etapas) e
+**Executar sem treino** (usa os modelos já gravados em `models/`), cada um com o tempo estimado pela
+última execução, e **Interromper**, que encerra o orquestrador e a etapa em andamento (o registro
+dela fica `interrompido`). As ações de cada etapa:
 
-O painel também comanda o orquestrador. As etapas a rodar são escolhidas no topo: **Completa** (as 6
-etapas), **Sem treino** (o padrão, de 7 a 11 min, usando os modelos já gravados em `models/`), **A
-partir de…** (a etapa escolhida e tudo o que depende dela) ou marcando a caixa de cada painel, o que
-inclui a `robustez`. As etapas fora da escolha usam as saídas já gravadas. **Rodar** chama
-`run_pipeline.py` com essas etapas: a etapa em execução pulsa, os dados correm pelas setas e cada
-figura aparece no seu painel no momento em que é gravada. **Parar** encerra o orquestrador e a etapa
-em andamento, que fica como interrompida. O servidor ([`painel.py`](painel.py)) usa só a biblioteca
-padrão e atende apenas em `localhost`.
+| ação | roda |
+|---|---|
+| Executar esta etapa | a etapa |
+| Executar a partir desta etapa | a etapa e tudo o que depende dela |
+| Executar até esta etapa | a etapa e tudo o que ela precisa antes |
+| Reexecutar a partir desta etapa | a etapa e as dependentes; aparece quando ela falhou, não foi executada ou foi interrompida |
+
+Uma ação que repetiria outra (por exemplo, "a partir desta" numa etapa sem dependentes) não aparece.
+Uma etapa fica **desatualizada** quando o `sha256` de alguma entrada difere do registrado na última
+execução ok: a janela diz qual arquivo mudou e destaca a ação de executar a partir dela. As etapas
+fora da execução usam as saídas já gravadas. O servidor ([`painel.py`](painel.py)) usa só a
+biblioteca padrão e atende apenas em `localhost`.
 
 Rodar pelo painel regrava os registros em `outputs/execucoes/`. Para manter o registro da execução
 completa abaixo: `git restore outputs/execucoes`.
@@ -533,9 +544,9 @@ completa abaixo: `git restore outputs/execucoes`.
 uv run python -m unittest -v
 ```
 
-14 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
+15 testes ([`tests/test_projeto.py`](tests/test_projeto.py)) do que não depende do sinal: a divisão
 (cada pessoa testada uma vez, sem sobreposição), a correção de Holm, a montagem da tabela fato e a
-marcação de ruído, e o orquestrador (falha bloqueia só as dependentes, saída ausente ou antiga conta
+marcação de ruído, a regra que barra cópias entre tentativas, e o orquestrador (falha bloqueia só as dependentes, saída ausente ou antiga conta
 como falha, etapa opcional só roda quando pedida, DAG válido). Rodam em 3 s.
 
 ### Registro de uma execução completa
@@ -584,4 +595,65 @@ FROM read_json_auto('outputs/execucoes/*.json') ORDER BY inicio;
 
 - **Sem modo de amostra:** não há execução rápida com poucas pessoas; o treino leva cerca de 1 h em CPU.
 - **Etapas em sequência:** `treino` e `embeddings` poderiam rodar em paralelo; o ganho seria de ~3 min.
-- **Reprodução exata só no mesmo ambiente:** ver [LIMITACOES.md](LIMITACOES.md).
+- **Reprodução exata só no mesmo ambiente:** ver [Reprodução](#reprodução).
+
+## Limitações do projeto
+
+Vale para todo o projeto. Os números vêm de [`outputs/metricas.json`](outputs/metricas.json).
+
+### Vieses
+
+| viés | de onde vem | efeito |
+|---|---|---|
+| **Amostra** | 9 voluntários saudáveis, sem mão dominante registrada | nada garante que o sinal de um paciente com AVC, ELA ou lesão medular se comporte igual |
+| **Laboratório** | tentativas curtas, com hora marcada, pessoa parada e olhando a tela | no uso real a pessoa se mexe, se distrai e decide sozinha quando agir; o acerto tende a ser menor |
+| **Definição de "repouso"** | o repouso é a espera antes da seta, com a cruz na tela | a pessoa pode já estar se preparando; o modelo pode aprender "antes × depois do aviso", não "repouso × intenção" |
+| **Resposta visual à seta** | a seta fica 1,25 s na tela; a janela de intenção começa em 1,5 s | **testado:** com a janela de 2,0 a 3,5 s, o EEGNet vai de 0,86 a 0,84 (diferença não significativa) e o CSP + LDA sobe nas 9 pessoas; a resposta ao sumiço da seta não explica o acerto |
+| **Sinais que não são intenção** | piscadas, movimento dos olhos e atenção à tela aparecem no EEG | os eletrodos dos olhos ficaram fora, mas o efeito nos eletrodos da cabeça não foi medido |
+| **Marcação de ruído** | feita pelos autores do conjunto, não refeita aqui | os testes de qualidade olham as tabelas, não o sinal: um eletrodo ruim passaria |
+| **Quarentena desigual** | A06 perde 24,7% das tentativas; A01, 3,8% | o treino tem menos dados de quem tem mais ruído, e as classes deixam de ser exatamente equilibradas |
+| **Regra diferente no teste** | treino e validação sem ruído; teste com tudo | escolha proposital (uso real); o acerto nos trechos com ruído é quase o mesmo (EEGNet: 75,5% × 77,0%) |
+
+### Limites de generalização
+
+- **9 pessoas no total.** Cada pessoa é testada uma vez, por modelos treinados nas outras 7. A
+  média (área 0,86 no EEGNet) resume 9 números, e eles variam muito (0,72 a 0,96): uma pessoa nova
+  pode ficar fora dessa faixa.
+- **Os testes estatísticos têm pouca força.** Com 9 pessoas, o menor p possível no Wilcoxon é 0,004;
+  só diferenças que aparecem em quase todas as pessoas chegam a ser significativas. Diferenças
+  pequenas (por movimento imaginado, por ruído) não seriam detectadas.
+- **Três sementes, uma configuração.** O EEGNet foi treinado com as sementes 42, 43 e 44: área
+  média de 0,856 a 0,881, e nenhuma pessoa varia mais de 0,06. Outras escolhas (filtro, tamanho da
+  janela, arquitetura) não foram variadas.
+- **O corte 0,5 não serve para todos.** A área ROC não depende do corte, mas a acurácia sim: no
+  CSP + LDA, o mesmo corte faz uma pessoa receber "intenção" em quase tudo e outra quase nunca. Uso
+  real exigiria calibrar o corte em cada pessoa.
+- **A nota do modelo não é probabilidade.** Não foi calibrada: 0,8 não quer dizer 80% de chance.
+- **Só 2 dias por pessoa,** juntos no treino e no teste. Não dá para saber se o modelo continua
+  valendo semanas depois.
+- **Um equipamento, um laboratório.** 22 eletrodos, 250 Hz, mesma montagem. Outro equipamento não
+  foi testado.
+- **Embeddings congelados.** O CBraMod foi usado sem ajuste, com trechos de 1 s. O resultado mede
+  o que o pré-treino já sabia, não o que o modelo consegue aprender.
+
+### O que não se pode concluir
+
+| não se pode dizer que... | por quê |
+|---|---|
+| o modelo detecta intenção **motora** | a resposta visual à seta foi descartada (janela mais tardia), mas atenção e expectativa também mudam depois da seta, e não foi feita análise de quais eletrodos ou ritmos pesam na decisão |
+| o método serve para pacientes ou para uso clínico | só há voluntários saudáveis, em laboratório, com o momento da tentativa marcado pela tela |
+| o modelo funciona bem em qualquer pessoa nova | a área vai de 0,72 a 0,96 entre as 9; com tão poucas pessoas, a faixa real pode ser maior |
+| o EEGNet é melhor que o CSP + LDA em geral | ganhou nas 9 pessoas e com 3 sementes, mas com um filtro e uma arquitetura; outra configuração do CSP + LDA (mais filtros, outra faixa) não foi testada |
+| o CBraMod não serve para esta tarefa | só foi testado congelado e com votação de vizinhos; com ajuste fino o resultado pode ser outro |
+| não há vazamento nenhum | a pessoa de teste nunca entra no treino e não há trechos copiados; outros caminhos, como a ordem das tentativas, não foram testados |
+| o sinal identifica uma pessoa | 25,4% dos vizinhos são da mesma pessoa (acaso: 11,1%): é um indício de "impressão digital", não um teste de reidentificação |
+| o tipo de movimento ou o ruído não importam | a diferença foi pequena (82% a 86% das intenções detectadas por movimento), mas com 9 pessoas o teste tem pouca força para achar uma |
+
+### Reprodução
+
+- **Mesmo ambiente, mesmo resultado.** Sementes fixas e CPU: duas execuções do zero deram os mesmos
+  números. Entre versões de biblioteca, sistemas ou processadores diferentes, os pesos treinados
+  podem mudar nas últimas casas e alterar algum número. Por isso os modelos, as predições e o
+  registro da execução ficam no repositório.
+- **Dados fora do repositório.** A licença (CC BY-ND 4.0) impede redistribuir o sinal e os vetores de
+  embedding. A reprodução depende de o MOABB e o Hugging Face continuarem servindo os arquivos.

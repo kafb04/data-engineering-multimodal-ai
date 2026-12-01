@@ -23,6 +23,7 @@ from braindecode.datasets import MOABBDataset
 from scipy import stats
 from sklearn.metrics import ConfusionMatrixDisplay, roc_auc_score
 
+from src.embed import COPY, copies
 from src.ingest import CLASS_MAP, DATASET_NAME
 from src.samples import ROOT, folds
 
@@ -190,6 +191,7 @@ def section_embeddings(emb, nb):
     everyone, train = nb[nb["pool"] == "todos"], nb[nb["pool"] == "treino"]
     other_trial = everyone[~everyone["same_trial"]]
     counts = emb["subject_id"].value_counts()
+    pairs, repeated = copies(nb, emb["signal_sha1"])
     return {
         "modelo": emb["model_version"].iat[0],
         "vizinho_da_mesma_pessoa": {
@@ -201,8 +203,8 @@ def section_embeddings(emb, nb):
         "primeiro_vizinho_e_a_outra_metade_da_tentativa":
             everyone.loc[everyone["rank"] == 1, "same_trial"].mean(),
         "maior_cosseno_entre_tentativas_diferentes": other_trial["cosine_sim"].max(),
-        "pares_acima_de_0_99": int((other_trial["cosine_sim"] > 0.99).sum()),
-        "sinais_repetidos_por_hash": int(emb["signal_sha1"].duplicated().sum()),
+        "pares_acima_de_0_99": pairs,
+        "sinais_repetidos_por_hash": repeated,
         "maior_cosseno_com_outra_pessoa": train["cosine_sim"].max(),
     }
 
@@ -215,7 +217,7 @@ def save(fig, name):
 def fig_sinal():
     mne.viz.set_browser_backend("matplotlib")
     raw = MOABBDataset(dataset_name=DATASET_NAME, subject_ids=[1]).datasets[0].raw
-    fig = raw.copy().pick(["C3", "Cz", "C4"]).plot(duration=8, start=20, scalings={"eeg": 50e-6},
+    fig = raw.copy().pick(CHANNELS).plot(duration=8, start=20, scalings={"eeg": 50e-6},
                                                    show=False, show_scrollbars=False)
     fig.suptitle("A01, eletrodos C3, Cz e C4", y=1.01)
     save(fig, "sinal_c3_cz_c4.png")
@@ -319,7 +321,7 @@ def fig_vizinhos(nb):
     fig, ax = plt.subplots(figsize=(7, 3.5))
     for pool, label in [("todos", "entre todas as pessoas"), ("treino", "só entre outras pessoas")]:
         ax.hist(first.loc[first["pool"] == pool, "cosine_sim"], bins=60, alpha=0.6, label=label)
-    ax.axvline(0.99, color="gray", ls="--", lw=1, label="cópia (0,99)")
+    ax.axvline(COPY, color="gray", ls="--", lw=1, label=f"cópia ({COPY})".replace(".", ","))
     ax.set(xlabel="cosseno com o vizinho mais parecido", ylabel="trechos")
     ax.legend()
     save(fig, "semelhanca_vizinhos.png")

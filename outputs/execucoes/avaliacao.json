@@ -1,15 +1,16 @@
 {
   "etapa": "avaliacao",
   "status": "ok",
-  "inicio": "2026-11-26T01:35:26",
-  "duracao_s": 28.8,
+  "inicio": "2026-12-01T00:01:06",
+  "duracao_s": 19.1,
   "comando": "python -m src.evaluate",
   "depende_de": [
     "testes_predicoes",
     "embeddings"
   ],
   "entradas": {
-    "src/evaluate.py": "sha256:fb48279e389c78d0dbc8670bf6f5068bae7b542fb19baf464ab8ced3178bbab0",
+    "src/evaluate.py": "sha256:0cfffb833ceb1eb72cb442371ff8097af6a950410df77225ebef3f024d8f7942",
+    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
     "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
     "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
     "data/processed/dim_class.parquet": "sha256:888ffd984c809fad815d4de2cf136729a8f7cbe8fb9b7b103fdff47ee9760506",
@@ -41,7 +42,7 @@
     "figuras/tsne.png": "sha256:6306fa86f9fe907bdc39a8bebd69a294600890ce0e33380fb77cfeb497fe5768"
   },
   "semente": null,
-  "commit": "a999285+alteracoes",
+  "commit": "5401d3a+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

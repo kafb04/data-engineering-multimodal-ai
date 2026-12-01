@@ -1,7 +1,7 @@
 """Painel ao vivo do pipeline: o DAG desenhado no navegador e cada etapa acontecendo em tempo real.
 
 Roda o `run_pipeline.py` de verdade e transmite cada linha que ele imprime para a página
-(`painel.html`). A página escolhe as etapas (todas, a partir de uma, ou quais quiser) e pode parar a
+(`painel.html`). A página roda tudo, só uma etapa, a partir de uma ou até uma, e pode parar a
 execução; as etapas fora da escolha usam as saídas já gravadas.
 Cada figura regravada em `figuras/` durante a execução também é avisada, para a página mostrá-la na hora.
 
@@ -17,10 +17,11 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from run_pipeline import ETAPAS, RAIZ, REGISTROS
+from run_pipeline import ETAPAS, RAIZ, REGISTROS, sha256
 
 PORTA = 8000
 FIGURAS = RAIZ / "figuras"
@@ -57,10 +58,27 @@ def executar(etapas):
                           encoding="utf-8", errors="replace", start_new_session=os.name != "nt") as processo:
         execucao["processo"] = processo
         threading.Thread(target=vigiar_figuras, args=(inicio, processo), daemon=True).start()
+        em_curso = None  # (etapa, início) entre "[etapa] <comando>" e "[etapa] <status> (x s)"
         for linha in processo.stdout:
-            transmitir(linha.rstrip("\n"))
+            linha = linha.rstrip("\n")
+            nome = linha[1:].split("]")[0] if linha.startswith("[") else ""
+            if nome in ETAPAS:
+                em_curso = None if linha.endswith(" s)") else (nome, datetime.now())
+            transmitir(linha)
+    if execucao["parado"] and em_curso:
+        marcar_interrompida(*em_curso)
     transmitir(f"[fim] {'parado' if execucao['parado'] else processo.returncode}")
     execucao.update(processo=None, parado=False)
+
+
+def marcar_interrompida(nome, inicio):
+    """O orquestrador morre antes de gravar o registro: sem isto, o registro antigo (talvez "ok") ficaria valendo."""
+    arquivo = REGISTROS / f"{nome}.json"
+    anterior = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
+    ultima_ok = anterior.get("duracao_s") if anterior.get("status") == "ok" else anterior.get("ultima_ok_duracao_s")
+    registro = {"etapa": nome, "status": "interrompido", "inicio": inicio.isoformat(timespec="seconds"),
+                "duracao_s": round((datetime.now() - inicio).total_seconds(), 1), "ultima_ok_duracao_s": ultima_ok}
+    arquivo.write_text(json.dumps(registro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def parar():
@@ -75,6 +93,21 @@ def parar():
     else:
         os.killpg(processo.pid, signal.SIGTERM)
     return True
+
+
+def desatualizadas():
+    """Etapas cujas entradas mudaram desde a última execução ok: {etapa: [arquivos que mudaram]}."""
+    mudancas = {}
+    for nome, etapa in ETAPAS.items():
+        arquivo = REGISTROS / f"{nome}.json"
+        registro = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
+        if registro.get("status") != "ok":
+            continue
+        antes, agora = registro.get("entradas", {}), sha256(etapa["entradas"])
+        mudaram = sorted(f for f in antes.keys() | agora.keys() if antes.get(f) != agora.get(f))
+        if mudaram:
+            mudancas[nome] = mudaram
+    return mudancas
 
 
 class Painel(BaseHTTPRequestHandler):
@@ -107,6 +140,8 @@ class Painel(BaseHTTPRequestHandler):
                 self.responder(arquivo.read_text(encoding="utf-8", errors="replace"), "text/plain; charset=utf-8")
             else:
                 self.responder("", "text/plain; charset=utf-8", 404)
+        elif url.path == "/desatualizadas":
+            self.responder(json.dumps(desatualizadas(), ensure_ascii=False))
         elif url.path == "/metricas":
             arquivo = RAIZ / "outputs" / "metricas.json"
             self.responder(arquivo.read_text(encoding="utf-8") if arquivo.exists() else "{}")

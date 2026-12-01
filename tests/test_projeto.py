@@ -64,6 +64,17 @@ class TestIngestao(unittest.TestCase):
         self.assertTrue((fact["duration_s"] == 4.0).all())
 
 
+class TestCopias(unittest.TestCase):
+    def test_copia_barra_os_embeddings(self):
+        from src.embed import copies
+        nb = pd.DataFrame({"pool": ["todos", "todos", "todos", "treino"],
+                           "same_trial": [True, False, False, False],
+                           "cosine_sim": [0.999, 0.995, 0.5, 0.999]})
+        # mesma tentativa e busca "treino" não contam; só o par 0,995 entre tentativas diferentes
+        self.assertEqual(copies(nb, ["a", "b", "a"]), (1, 1))
+        self.assertEqual(copies(nb.iloc[[0, 2, 3]], ["a", "b"]), (0, 0))
+
+
 class TestOrquestrador(unittest.TestCase):
     def rodar(self, etapas, selecionadas=()):
         with (

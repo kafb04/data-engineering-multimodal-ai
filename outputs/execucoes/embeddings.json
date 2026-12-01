@@ -1,14 +1,14 @@
 {
   "etapa": "embeddings",
   "status": "ok",
-  "inicio": "2026-11-26T01:31:44",
-  "duracao_s": 212.2,
+  "inicio": "2026-11-30T23:56:45",
+  "duracao_s": 178.5,
   "comando": "python -m src.embed",
   "depende_de": [
     "qualidade"
   ],
   "entradas": {
-    "src/embed.py": "sha256:0caceb81fed9df0bb21feba1a4762cc158b122ef4615bb2cd16db652fbd4d7fb",
+    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
     "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
     "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
@@ -24,7 +24,7 @@
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d"
   },
   "semente": 42,
-  "commit": "a999285+alteracoes",
+  "commit": "5401d3a+alteracoes",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

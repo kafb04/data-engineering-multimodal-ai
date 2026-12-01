@@ -10,50 +10,93 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
-         height: 100vh; display: grid; grid-template-rows: auto 1fr clamp(300px, 47vh, 520px); }
+         height: 100vh; display: grid; grid-template-rows: auto 1fr; }
   header { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-bottom: 1px solid var(--borda);
            white-space: nowrap; }
   header h1 { font-size: 17px; margin: 0; font-weight: 600; }
   header h1 span { color: var(--suave); font-weight: 400; }
   .controles { margin-left: auto; display: flex; align-items: center; gap: 14px; }
-  .escolha { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; }
-  button.leve, select { background: transparent; color: var(--texto); border: 1px solid var(--borda); border-radius: 8px;
-                        padding: 7px 11px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-  select option { background: var(--cartao); }
-  button.leve:hover, select:hover { border-color: var(--azul); }
+  button.leve { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+  button.leve:hover:not(:disabled) { border-color: var(--azul); }
   button.perigo { background: var(--vermelho); }
-  .painel .topo input { margin: 0; accent-color: var(--cor); cursor: pointer; }
-  .painel.fora { opacity: .45; }
-  .no.fora { opacity: .35; }
+  button small { font-weight: 400; opacity: .8; }
+  .acoes { display: grid; gap: 7px; margin: 12px 0 16px; }
+  .acoes button { text-align: left; display: flex; justify-content: space-between; gap: 10px; }
+  .aviso { border: 1px solid var(--laranja); color: var(--laranja); border-radius: 8px; padding: 8px 10px;
+           font-size: 12.5px; margin: 10px 0; }
+  .aviso code { color: var(--laranja); }
+  .selo { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 6px;
+          background: var(--cartao); border: 1px solid var(--borda); }
+  .selo.velha { border-color: var(--laranja); color: var(--laranja); }
+  pre.log { margin: 0; padding: 8px; background: #0a101d; border: 1px solid var(--borda); border-radius: 8px;
+            font: 11px/1.45 ui-monospace, Consolas, monospace; color: var(--suave); white-space: pre-wrap; overflow: auto; }
+  .velhas a { color: var(--laranja); cursor: pointer; }
   button { background: var(--azul); color: #fff; border: 0; border-radius: 8px; padding: 9px 18px;
            font: inherit; font-weight: 600; cursor: pointer; }
   button:disabled { background: var(--borda); color: var(--suave); cursor: default; }
   .relogio { font-variant-numeric: tabular-nums; color: var(--suave); min-width: 150px; text-align: right; }
-  main { display: grid; grid-template-columns: 1fr clamp(300px, 26vw, 420px); min-height: 0; }
+  main { display: grid; grid-template-columns: 1fr clamp(300px, 26vw, 420px); min-height: 0; position: relative; }
+  /* tela de carregamento sobre o diagrama e a lateral; o topo (Interromper, relógio) segue acessível */
+  #orquestra { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; align-content: center;
+               background: #0e1525a0; backdrop-filter: blur(6px); }
+  #orquestra svg { display: block; width: min(640px, 80vw); height: auto; }
+  #orquestra p { margin: 18px 0 0; font-size: 15px; color: var(--texto); text-align: center; }
+  #orquestra p small { display: block; color: var(--suave); font-size: 13px; margin-top: 4px; }
+  #orquestra .braco-a { animation: compasso .7s steps(1) infinite; }
+  #orquestra .braco-b { animation: compasso .7s steps(1) infinite -.35s; }
+  @keyframes compasso { 50% { opacity: 0; } }
+  #orquestra .musico { animation: balanco .7s steps(1) infinite; }
+  #orquestra .musico:nth-of-type(even) { animation-delay: -.35s; }
+  @keyframes balanco { 50% { transform: translateY(1px); } }
+  #orquestra .nota { animation: nota 2.1s steps(7) infinite; opacity: 0; }
+  @keyframes nota { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(5px, -9px); opacity: 0; } }
+  body.sem-lateral main { grid-template-columns: 1fr; }
+  body.sem-lateral aside { display: none; }
+  button.icone { padding: 7px 9px; line-height: 0; }
+  body.sem-lateral #lateral .cheio { display: none; }
   #palco { width: 100%; height: 100%; padding: 8px; }
-  aside { border-left: 1px solid var(--borda); padding: 16px 18px; overflow: auto; }
-  aside h2 { font-size: 15px; margin: 0 0 4px; }
-  aside .desc { color: var(--suave); margin: 0 0 12px; }
-  aside dl { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; font-size: 13px; }
-  aside dt { color: var(--suave); }
-  aside dd { margin: 0; word-break: break-word; }
-  aside code { font-size: 12px; color: #c9d4ee; }
+  aside { border-left: 1px solid var(--borda); padding: 16px 18px; display: flex; flex-direction: column; min-height: 0; }
+  :is(aside, #modal) h2 { font-size: 15px; margin: 0 0 4px; }
+  :is(aside, #modal) .desc { color: var(--suave); margin: 0 0 12px; }
+  #modal dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 13px; }
+  #modal dt { color: var(--suave); }
+  #modal dd { margin: 0; word-break: break-word; }
+  #modal code { font-size: 12px; color: #c9d4ee; }
+  aside h2.log { margin-top: 18px; display: flex; gap: 6px; align-items: baseline; }
+  aside h2.log span { color: var(--suave); font-size: 12px; font-weight: 400; }
+  #modal { width: min(1180px, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--borda); border-radius: 14px;
+           background: var(--fundo); color: var(--texto); }
+  :is(#modal, #fonte)::backdrop { background: #050912b8; }
+  #fonte { width: min(620px, 92vw); padding: 20px 22px; border: 1px solid var(--borda); border-radius: 14px;
+           background: var(--fundo); color: var(--texto); }
+  #fonte h2 { font-size: 17px; margin: 0 0 2px; }
+  #fonte .desc { color: var(--suave); margin: 0 0 14px; }
+  #fonte dl { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 7px 12px; font-size: 13.5px; }
+  #fonte dt { color: var(--suave); }
+  #fonte dd { margin: 0; }
+  #fonte code { font-size: 12px; color: #c9d4ee; }
+  #modal .cab { padding: 18px 22px 0; }
+  #modal .cab h2 { font-size: 18px; }
+  :is(#modal, #fonte) .fechar { position: absolute; top: 12px; right: 12px; background: none; color: var(--suave); padding: 4px 10px;
+                   font-size: 18px; font-weight: 400; }
+  :is(#modal, #fonte) .fechar:hover { color: var(--texto); }
+  #modal .acoes { grid-auto-flow: column; justify-content: start; }
+  #modal .corpo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; padding: 4px 22px 14px; }
+  #modal .corpo h3 { font-size: 13px; color: var(--suave); margin: 0 0 6px; font-weight: 600; }
+  #modal .painel, #m-log { height: clamp(260px, 46vh, 460px); }
+  #modal .painel .topo { display: none; }
+  #modal .painel .figs { grid-auto-columns: minmax(170px, 1fr); }
+  #modal details { padding: 0 22px 18px; }
+  #modal summary { cursor: pointer; color: var(--suave); font-weight: 600; margin-bottom: 10px; }
   .hash { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--suave); }
   .legenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px; font-size: 12px; color: var(--suave); }
   .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   [hidden] { display: none !important; }
-  #base { border-top: 1px solid var(--borda); background: #0a101d; display: grid; grid-template-rows: auto 1fr; min-height: 0; }
-  .abas { display: flex; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--borda); }
-  .abas button { background: none; color: var(--suave); border-radius: 0; padding: 8px 12px; font-weight: 600;
-                 border-bottom: 2px solid transparent; }
-  .abas button.ativa { color: var(--texto); border-bottom-color: var(--azul); }
-  .abas .dica { margin-left: auto; align-self: center; color: var(--suave); font-size: 12px; }
-  #console { overflow: auto; padding: 8px 20px; font: 12px/1.5 ui-monospace, Consolas, monospace; min-height: 0; }
-  #paineis { display: flex; gap: 10px; overflow-x: auto; padding: 10px 14px; min-height: 0; }
-  .painel { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 0; background: #111a2e;
+  #console { flex: 1; overflow: auto; padding: 8px; font: 11.5px/1.5 ui-monospace, Consolas, monospace; min-height: 120px;
+             background: #0a101d; border: 1px solid var(--borda); border-radius: 8px; }
+  .painel { display: flex; flex-direction: column; min-height: 0; background: #111a2e;
             border: 1px solid var(--borda); border-top: 3px solid var(--cor); border-radius: 10px; padding: 8px;
             transition: box-shadow .3s; }
-  .painel.selecionado { box-shadow: 0 0 0 2px var(--cor); }
   .painel.chegou { animation: piscar 1.4s ease-out; }
   @keyframes piscar { 0% { box-shadow: 0 0 0 5px var(--cor); } 100% { box-shadow: none; } }
   .painel .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; cursor: pointer; font-size: 13px; }
@@ -70,9 +113,14 @@
   .painel .kpi { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 3px 0 7px; line-height: 1.15; }
   .painel .figs { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: clamp(114px, 9.2vw, 250px);
                   grid-template-rows: repeat(var(--linhas, 1), minmax(0, 1fr)); gap: 7px; min-height: 0; }
-  .painel .figs:has(.semfig) { grid-auto-columns: clamp(92px, 7vw, 150px); }
-  .semfig { display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 12px;
-            border: 1px dashed var(--borda); border-radius: 8px; padding: 10px; }
+  .painel .figs:has(.testes) { grid-auto-columns: clamp(140px, 10vw, 260px); }
+  .testes { list-style: none; margin: 0; padding: 6px 8px; overflow-y: auto; background: var(--cartao);
+            border: 1px solid var(--borda); border-radius: 8px; font-size: 11.5px; line-height: 1.5; }
+  .testes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .testes li::before { content: "✔ "; color: var(--verde); }
+  .testes li.falhou::before { content: "✖ "; color: var(--vermelho); }
+  .testes li.vazio { color: var(--suave); white-space: normal; }
+  .testes li.vazio::before { content: ""; }
   .painel .fig h3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
   .fig h3 small:empty { display: none; }
   .fig h3 small { position: absolute; top: 10px; right: 10px; background: #0e1525cc; padding: 1px 6px; border-radius: 6px; }
@@ -86,11 +134,12 @@
   .fig p { font-size: 11px; line-height: 1.3; color: var(--suave); margin: 2px 2px 0; }
   .fig.aguardando .moldura { background: repeating-linear-gradient(45deg, #121a2e 0 10px, #16203a 10px 20px); }
   .fig.aguardando img, .fig.ausente img { opacity: 0; }
-  .fig.aguardando .moldura::after { content: "aguardando " attr(data-etapa); position: absolute; color: var(--suave); font-size: 12px; }
+  .fig.aguardando .moldura::after { content: "Pendente: " attr(data-etapa); position: absolute; color: var(--suave); font-size: 12px; }
   .fig.nova { border-color: var(--verde); animation: chegou 1.4s ease-out; }
   .fig.nova h3 small { color: var(--verde); }
   @keyframes chegou { 0% { transform: scale(.85); box-shadow: 0 0 0 4px #3ecf8e88; } 60% { transform: scale(1.03); } 100% { transform: none; } }
-  #lupa { position: fixed; inset: 0; background: #000000d0; display: grid; place-items: center; z-index: 10; cursor: zoom-out; }
+  #lupa { border: 0; padding: 0; background: none; max-width: none; max-height: none; cursor: zoom-out; }
+  #lupa::backdrop { background: #000000d0; }
   #lupa figure { margin: 0; background: #fff; padding: 14px; border-radius: 12px; max-width: 92vw; }
   #lupa img { display: block; max-width: 88vw; max-height: 78vh; margin: auto; }
   #lupa figcaption { color: #1d2433; margin-top: 10px; font-size: 15px; }
@@ -99,12 +148,11 @@
   .barra span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; display: flex; align-items: center;
                 justify-content: flex-end; padding-right: 7px; font-weight: 700; font-size: 12px; color: #0e1525; }
   .barra::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 2px dashed var(--suave); }
-  .voltar { color: var(--azul); cursor: pointer; font-size: 12px; display: inline-block; margin-bottom: 8px; }
   #console div { white-space: pre-wrap; }
   #console .vazio { color: var(--suave); font-family: system-ui, "Segoe UI", sans-serif; padding-top: 6px; }
   @media (max-width: 1100px) { header h1 span { display: none; } }
   @media (max-width: 900px) {
-    body { height: auto; grid-template-rows: auto auto auto 380px; }
+    body { height: auto; grid-template-rows: auto auto auto; }
     main { display: contents; }
     header { white-space: normal; flex-wrap: wrap; }
     aside { border-left: 0; border-top: 1px solid var(--borda); }
@@ -128,8 +176,11 @@
   .no.opcional { opacity: .45; }
   .no.opcional rect.caixa { stroke-dasharray: 4 4; }
   @keyframes pulso { 50% { stroke-width: 4; filter: drop-shadow(0 0 10px #4c9aff99); } }
+  .no.velha rect.caixa { stroke: var(--laranja); stroke-dasharray: 8 3; }
   .no.realce rect.caixa { stroke: #fff; stroke-width: 3.5; }
   .no.desenha rect.caixa { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 6 4; }
+  .fonte { cursor: pointer; }
+  .fonte:hover path { stroke: var(--azul); }
   .fonte path { fill: #1d2742; stroke: #5d6f99; stroke-width: 1.5; }
   .fonte text { fill: var(--texto); font-size: 12px; font-weight: 600; }
   .fonte.ativa path { stroke: var(--azul); fill: #1a2d52; }
@@ -137,23 +188,19 @@
   path.aresta.externa { stroke-dasharray: 3 5; stroke-width: 1.5; }
   path.aresta.viva { stroke: var(--azul); }
   path.aresta.feita { stroke: #2f6b56; }
-  .pacote circle { filter: drop-shadow(0 0 6px currentColor); }
-  .pacote text { font-size: 10px; fill: var(--texto); paint-order: stroke; stroke: var(--fundo); stroke-width: 3px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Painel de controle do pipeline <span>· intenção de movimento no BCI IV 2a</span></h1>
+  <h1>Painel de controle do pipeline <span>· Intenção de movimento no BCI IV 2a</span></h1>
   <div class="controles">
-    <div class="escolha">
-      <button class="leve" data-preset="completa">Completa</button>
-      <button class="leve" data-preset="sem_treino">Sem treino</button>
-      <select id="apartir"><option value="">A partir de…</option></select>
-      <button class="leve" data-preset="nenhuma">Limpar</button>
-    </div>
-    <button id="rodar">▶ Rodar</button>
-    <button id="parar" class="perigo" hidden>■ Parar</button>
-    <div class="relogio" id="relogio">pronto</div>
+    <button class="leve" id="tudo">▶ Executar pipeline completo</button>
+    <button id="semtreino">▶ Executar sem treino</button>
+    <button id="parar" class="perigo" hidden>■ Interromper</button>
+    <div class="relogio" id="relogio">Pronto</div>
+    <button class="leve icone" id="lateral"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+      stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/>
+      <path class="cheio" d="M12.5 4.3h4.2v11.4h-4.2z" fill="currentColor" stroke="none"/></svg></button>
   </div>
 </header>
 <main>
@@ -166,30 +213,37 @@
         <path d="M0,0 L10,5 L0,10 z" fill="#4a5f8f"/>
       </marker>
     </defs>
-    <g id="arestas"></g><g id="nos"></g><g id="pacotes"></g>
+    <g id="arestas"></g><g id="nos"></g>
   </svg>
-  <aside id="detalhe"></aside>
+  <div id="orquestra" hidden><svg id="maestro" viewBox="0 0 64 26" shape-rendering="crispEdges"></svg><p></p></div>
+  <aside>
+    <div id="visao"></div>
+    <h2 class="log">Log da execução <span id="contagem"></span></h2>
+    <div id="console"><div class="vazio">O log de cada etapa aparece aqui durante a execução.</div></div>
+  </aside>
 </main>
-<section id="base">
-  <nav class="abas">
-    <button class="ativa" data-aba="paineis">Resultado de cada etapa <span id="contagem"></span></button>
-    <button data-aba="console">Log</button>
-    <span class="dica">mouse: etapa no diagrama · clique: ampliar</span>
-  </nav>
-  <div id="paineis"></div>
-  <div id="console" hidden><div class="vazio">O log de cada etapa aparece aqui durante a execução.</div></div>
-</section>
-<div id="lupa" hidden><figure><img alt=""><figcaption></figcaption></figure></div>
+<div id="paineis" hidden></div>
+<dialog id="modal">
+  <button class="fechar" title="Fechar (Esc)">✕</button>
+  <div class="cab" id="m-cab"></div>
+  <div class="corpo">
+    <section><h3>Resultado</h3><div id="m-painel"></div></section>
+    <section><h3>Log</h3><pre class="log" id="m-log"></pre></section>
+  </div>
+  <details><summary>Detalhes técnicos</summary><div id="m-tecnico"></div></details>
+</dialog>
+<dialog id="fonte"><button class="fechar" title="Fechar (Esc)">✕</button><div></div></dialog>
+<dialog id="lupa"><figure><img alt=""><figcaption></figcaption></figure></dialog>
 
 <script>
 const DESCRICAO = {
   ingestao: "Lê o sinal do MOABB e monta o esquema estrela: 5 tabelas Parquet em data/processed.",
-  qualidade: "dbt build: 24 testes nas tabelas de entrada (chaves, ligações, 11 regras do experimento) e a camada Ouro.",
-  treino: "9 rodadas deixando uma pessoa de fora: CSP + LDA e EEGNet. Leva cerca de 1 h em CPU.",
-  testes_predicoes: "dbt test: 15 testes na tabela de predições, que só existe depois do treino.",
+  qualidade: "Validação com dbt build: 24 testes nas tabelas de entrada (chaves, ligações, 11 regras do experimento) e a camada Ouro.",
+  treino: "9 rodadas deixando uma pessoa de fora: CSP + LDA e EEGNet.",
+  testes_predicoes: "Validação com dbt test: 15 testes na tabela de predições, que só existe depois do treino.",
   embeddings: "CBraMod congelado: embeddings de 10.368 trechos e busca dos 10 vizinhos mais parecidos.",
   avaliacao: "Métricas por pessoa, testes de Wilcoxon com Holm e 8 figuras.",
-  robustez: "Opcional (cerca de 3,5 h): o treino com outras sementes e com a janela de intenção mais tardia.",
+  robustez: "Opcional: o treino com outras sementes e com a janela de intenção mais tardia.",
 };
 // [arquivo, etapa cujo dado a figura mostra, etapa que a grava, rótulo]
 const FIGURAS = [
@@ -204,10 +258,35 @@ const FIGURAS = [
   ["exemplos_acertos_erros.png", "avaliacao", "avaliacao", "Acertos e erros"],
   ["robustez.png", "robustez", "robustez", "Robustez"],
 ];
+// o que entra no pipeline de fora, em poucas linhas (detalhes no README)
+const FONTES = {
+  MOABB: ["MOABB · BNCI2014_001", "BCI Competition IV 2a: EEG de imaginação de movimento, Universidade de Graz (Tangermann et al., 2012).", [
+    ["Participantes", "9 voluntários saudáveis (A01–A09)"],
+    ["Sessões", "2 por pessoa, em dias diferentes"],
+    ["Tentativas", "288 por sessão · 5.184 no total"],
+    ["Classes", "Mão esquerda, mão direita, pés e língua (equilibradas)"],
+    ["Sinal", "22 eletrodos de EEG + 3 de EOG · 250 Hz · filtro 0,5–100 Hz"],
+    ["Protocolo", "Cruz em 0 s · seta em 2 s · imaginação de 2 a 6 s"],
+    ["Uso no projeto", "Trechos antes e depois da seta → repouso × intenção"],
+    ["Acesso", "CC BY-ND 4.0 · baixado na primeira execução (~750 MB), fora do git"],
+  ]],
+  CBraMod: ["Hugging Face · CBraMod", "Modelo de fundação para EEG (Wang et al., ICLR 2025), usado congelado.", [
+    ["Pré-treino", "TUEG: EEG clínico do Temple University Hospital · >9.000 h após limpeza"],
+    ["Objetivo", "Reconstrução de 50% dos trechos mascarados, sem rótulos"],
+    ["Arquitetura", "Transformer criss-cross: atenção entre canais e no tempo, em paralelo · 12 camadas"],
+    ["Entrada", "200 Hz · trechos de 1 s · filtro 0,3–75 Hz"],
+    ["Uso no projeto", "2 trechos de 1 s por tentativa → embedding de 4.400 números (22 canais × 200) → 10 vizinhos"],
+    ["Dados do projeto", "Não fizeram parte do pré-treino"],
+    ["Versão", "<code>braindecode/cbramod-pretrained</code> · commit <code>584cdc4</code>"],
+  ]],
+};
 const MODELOS = [["eegnet", "EEGNet", "#ff7eb6"], ["csp_lda", "CSP + LDA", "#4c9aff"], ["knn", "Vizinhos (CBraMod)", "#ffb547"]];
-const ROTULO = { aguardando: "aguardando", rodando: "rodando", ok: "ok", falhou: "falhou",
-                 nao_rodou: "não rodou", pulado: "fora · usa o já gravado", opcional: "opcional · fora desta execução",
-                 interrompido: "interrompido" };
+const ROTULO = { aguardando: "Na fila", rodando: "Em execução", ok: "Concluída", falhou: "Falhou",
+                 nao_rodou: "Não executada", pulado: "Fora da execução · saída gravada", opcional: "Opcional · não incluída",
+                 interrompido: "Interrompida" };
+const NOME = { ingestao: "Ingestão", qualidade: "Qualidade", treino: "Treino", testes_predicoes: "Testes das predições",
+               embeddings: "Embeddings", avaliacao: "Avaliação", robustez: "Robustez" };
+const nome = n => NOME[n] || n;  // o identificador da etapa segue em comandos, arquivos e registros
 const NS = "http://www.w3.org/2000/svg", NW = 190, NH = 74;
 // posição [coluna, linha] de cada etapa, escolhida para nenhuma seta atravessar uma caixa
 const GRADE = { ingestao: [0, 1], qualidade: [1, 1], embeddings: [2, 0], treino: [2, 2],
@@ -217,7 +296,7 @@ const COR = { ingestao: "#4c9aff", qualidade: "#3ecf8e", treino: "#b38cff", test
               embeddings: "#ffb547", avaliacao: "#ff7eb6", robustez: "#8e9bb8" };
 let dag = {}, pos = {}, arestas = [], estado = {}, inicioEtapa = {}, duracao = {}, selecionada = null;
 let atual = null, t0 = null, rodando = false, ultimaLinha = {}, resultado = {}, progresso = {}, novas = 0;
-let selecao = new Set(), naExecucao = [];
+let naExecucao = [], testes = {}, ultimaDuracao = {}, velhas = {};  // velhas: etapa -> entradas que mudaram
 let realce = [];  // [etapa de origem, etapa que desenha] da figura sob o mouse
 
 const el = (tag, attrs = {}, pai) => {
@@ -228,17 +307,15 @@ const el = (tag, attrs = {}, pai) => {
 };
 const nivel = n => dag[n].depende_de.length ? 1 + Math.max(...dag[n].depende_de.map(nivel)) : 0;
 const resumo = c => c[1] === "dbt.cli.main" ? `dbt ${c[2]}` : c[1];
-const curta = s => s.replace("data/", "").replace(".parquet", "");
 const fonteDe = s => s.startsWith("MOABB") ? "MOABB" : s.startsWith("Hugging") ? "CBraMod" : null;
 
 async function iniciar() {
   dag = await (await fetch("/dag")).json();
   montarPaineis();
-  selecao = new Set(PRESETS.sem_treino());
   desenhar();
-  atualizarSelecao();
-  mostrarDetalhe(null);
+  desenharMaestro();
   await ultimaExecucao();
+  mostrarDetalhe(null);
   const fonte = new EventSource("/eventos");
   fonte.onmessage = e => tratar(e.data);
   setInterval(tique, 200);
@@ -262,7 +339,7 @@ function desenhar() {
       const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x - 4, y2 = b.y + NH / 2;
       const caminho = el("path", { class: "aresta", d: `M${x1},${y1} C${x1 + 70},${y1} ${x2 - 70},${y2} ${x2},${y2}`,
                                    "marker-end": "url(#seta)" }, gA);
-      arestas.push({ de: d, para: n, caminho, rotulo: dag[d].saidas.length ? curta(dag[d].saidas[0]) : "conferido" });
+      arestas.push({ de: d, para: n, caminho });
     }
     for (const f of new Set((etapa.externas || []).map(fonteDe).filter(Boolean))) {
       // o CBraMod desce até a etapa; o MOABB corre num barramento embaixo e sobe até cada etapa que lê o sinal
@@ -273,19 +350,20 @@ function desenhar() {
         : !coberta ? `M${a.x + NW},${barramento} H${meio} V${b.y + NH + 4}`
         : `M${a.x + NW},${barramento} H${b.x - 24} V${b.y + NH - 16} H${b.x - 4}`;
       const caminho = el("path", { class: "aresta externa", d, "marker-end": "url(#seta)" }, gA);
-      arestas.push({ de: f, para: n, caminho, rotulo: f === "MOABB" ? "sinal EEG" : "pesos", externa: true });
+      arestas.push({ de: f, para: n, caminho, externa: true });
     }
   }
   for (const [f, a] of Object.entries(fontes)) {
     const g = el("g", { class: "fonte", id: "fonte-" + f, transform: `translate(${a.x},${a.y})` }, gN);
     el("path", { d: "M0,10 a95,10 0 0,0 190,0 v36 a95,10 0 0,1 -190,0 z M0,10 a95,10 0 0,1 190,0" }, g);
     el("text", { x: 95, y: 38, "text-anchor": "middle" }, g).textContent = a.nome;
+    g.addEventListener("click", () => abrirFonte(f));
   }
   for (const n of Object.keys(dag)) {
     const g = el("g", { class: "no", id: "no-" + n, transform: `translate(${pos[n].x},${pos[n].y})` }, gN);
     el("rect", { class: "caixa", width: NW, height: NH }, g);
     el("rect", { width: 5, height: NH - 24, x: 0, y: 12, rx: 2, fill: COR[n] || "#8e9bb8" }, g);
-    el("text", { class: "nome", x: 16, y: 24 }, g).textContent = n;
+    el("text", { class: "nome", x: 16, y: 24 }, g).textContent = nome(n);
     el("text", { class: "sub", x: 16, y: 43 }, g).textContent = ROTULO[estado[n]];
     el("text", { class: "tempo", x: 16, y: 61 }, g).textContent = resumo(dag[n].comando);
     g.addEventListener("click", () => selecionar(n));
@@ -296,29 +374,67 @@ function desenhar() {
   pintar();
 }
 
+// maestro em pixel art, visível enquanto o orquestrador roda (cada caractere é um pixel; "." é vazio)
+const CORES = { h: "#3b2a1a", s: "#f1c27d", k: "#05070d", w: "#ffffff", p: "#7a4a24", d: "#2a3858", n: "#b5651d",
+                y: "#ffd166", a: "#4c9aff", g: "#3ecf8e", r: "#b38cff", m: "#ff7eb6", x: "#e6ebf5" };
+function sprite(linhas, x, y, espelho = false) {
+  return linhas.map((l, j) => [...(espelho ? [...l].reverse().join("") : l)].map((c, i) => c === "." ? ""
+    : `<rect x="${x + i}" y="${y + j}" width="1" height="1" fill="${CORES[c]}"/>`).join("")).join("");
+}
+function desenharMaestro() {
+  const corpo = ["..hhh..", "..sss..", "..sss..", ".kkwkk.", ".kkwkk.", ".kkkkk.", ".kkkkk.", "..k.k..", "..k.k..", ".kk.kk."];
+  const bracos = [["............w", "...........w.", "s.........s..", ".k.......k...", "..k.....k...."],
+                  [".............", ".............", ".............", ".............", "..k.....k....",
+                   ".k.......k...", "s.........s..", "...........w.", "............w"]];
+  const violino = c => [".hh..", ".ss.n", `${c}${c}${c}nn`, `${c}${c}${c}${c}.`, ".dd..", ".d.d."];
+  const violoncelo = c => [".hh...", ".ss...", `${c}${c}${c}.n.`, `${c}${c}${c}nnn`, ".dd.nn", ".d.dn."];
+  const trompete = c => [".hh....", ".ssyyyy", `${c}${c}${c}....`, `${c}${c}${c}....`, ".dd....", ".d.d..."];
+  const nota = ["..x", "..x", "xxx", "xx."];
+  const musico = (linhas, x, espelho) => `<g class="musico">${sprite(linhas, x, 18, espelho)}</g>`;
+  document.getElementById("maestro").innerHTML =
+    `<rect x="0" y="24" width="64" height="2" fill="#2a3858"/>` +
+    sprite(["ppppppppp", "ppppppppp"], 26, 20) +
+    sprite(corpo, 27, 10) +
+    `<g class="braco-a">${sprite(bracos[0], 25, 9)}</g><g class="braco-b">${sprite(bracos[1], 25, 9)}</g>` +
+    musico(violino("a"), 3) + musico(violoncelo("g"), 12) + musico(trompete("r"), 44, true) + musico(violino("m"), 55, true) +
+    [[8, 12, 0], [18, 10, .7], [47, 12, 1.4], [57, 10, .35]].map(([x, y, atraso]) =>
+      `<g class="nota" style="animation-delay:${atraso}s">${sprite(nota, x, y)}</g>`).join("");
+}
+
+// clicar numa etapa abre o modal com o painel dela (movido para dentro e devolvido ao fechar), o log e as ações
 function selecionar(n) {
-  selecionada = n; mostrarDetalhe(n); pintar();
-  if (!n) return;
-  trocarAba("paineis");
-  document.getElementById("painel-" + n).scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+  const modal = document.getElementById("modal"), slot = document.getElementById("m-painel");
+  if (slot.firstChild) document.getElementById("paineis").appendChild(slot.firstChild);
+  selecionada = n; pintar();
+  if (!n) { if (modal.open) modal.close(); return; }
+  slot.appendChild(document.getElementById("painel-" + n));
+  mostrarDetalhe(n); carregarLog(n);
+  if (!modal.open) modal.showModal();
+}
+async function carregarLog(n) {  // ao vivo, se a etapa rodou nesta sessão; senão, o log gravado da última execução
+  const aoVivo = [...document.querySelectorAll(`#console div[data-etapa="${n}"]`)].map(d => d.textContent);
+  const texto = aoVivo.length ? aoVivo.join("\n")
+    : (await (await fetch("/log?etapa=" + n)).text()).trim().split("\n").filter(l => !/Warning|warn\(/.test(l)).join("\n");
+  if (selecionada !== n) return;
+  const pre = document.getElementById("m-log");
+  pre.textContent = texto || "Sem log registrado.";
+  pre.scrollTop = pre.scrollHeight;
 }
 
 function pintar() {
   for (const n of Object.keys(dag)) {
     const g = document.getElementById("no-" + n);
     const marca = realce[0] === n ? " realce" : realce[1] === n ? " desenha" : "";
-    const fora = !rodando && !selecao.has(n) ? " fora" : "";
-    g.setAttribute("class", `no ${estado[n]}${selecionada === n ? " selecionado" : ""}${marca}${fora}`);
+    const velha = !rodando && ["ok", "pulado", "opcional"].includes(estado[n]) && velhas[n] ? " velha" : "";
+    g.setAttribute("class", `no ${estado[n]}${selecionada === n ? " selecionado" : ""}${marca}${velha}`);
     const [, sub, tempo] = g.querySelectorAll("text");
-    sub.textContent = estado[n] !== "rodando" ? ROTULO[estado[n]] : progresso[n] || (ultimaLinha[n] || "").slice(0, 30);
+    sub.textContent = estado[n] === "rodando" ? progresso[n] || (ultimaLinha[n] || "").slice(0, 30)
+      : ROTULO[estado[n]] + (velha ? " · desatualizada" : "");
     if (estado[n] !== "rodando")
-      tempo.textContent = duracao[n] !== undefined ? formatar(Number(duracao[n])) + (resultado[n] ? ` · ${resultado[n]}` : "")
-        : estado[n] === "pulado" ? "usa as saídas já gravadas" : resumo(dag[n].comando);
+      tempo.textContent = duracao[n] !== undefined ? formatar(Number(duracao[n]))
+        : resumo(dag[n].comando);
     const p = document.getElementById("painel-" + n);
     p.dataset.estado = estado[n];
-    p.classList.toggle("selecionado", selecionada === n);
-    p.classList.toggle("fora", !!fora);
-    p.querySelector("input").checked = selecao.has(n);
     p.querySelector(".estado").textContent = sub.textContent;
     p.querySelector(".kpi").textContent = resultado[n] || (estado[n] === "rodando" ? "…" : "—");
     if (estado[n] !== "rodando") p.querySelector(".dur").textContent = duracao[n] !== undefined ? formatar(Number(duracao[n])) : "";
@@ -334,30 +450,17 @@ function pintar() {
   }
 }
 
-function pacote(aresta, cor) {
-  const g = el("g", { class: "pacote" }, document.getElementById("pacotes"));
-  el("circle", { r: 6, fill: cor, color: cor }, g);
-  el("text", { x: 10, y: -8 }, g).textContent = aresta.rotulo;
-  const total = aresta.caminho.getTotalLength(), dur = 900 + total * 2.2, ini = performance.now();
-  const passo = agora => {
-    const t = Math.min(1, (agora - ini) / dur), p = aresta.caminho.getPointAtLength(total * t);
-    g.setAttribute("transform", `translate(${p.x},${p.y})`);
-    g.style.opacity = t > .85 ? (1 - t) / .15 : 1;
-    t < 1 ? requestAnimationFrame(passo) : g.remove();
-  };
-  requestAnimationFrame(passo);
-}
-
-let batida = 0;
 function tique() {
-  if (rodando && t0) document.getElementById("relogio").textContent = `rodando · ${formatar((Date.now() - t0) / 1000)}`;
+  if (rodando && t0) document.getElementById("relogio").textContent = `Em execução · ${formatar((Date.now() - t0) / 1000)}`;
+  const orquestra = document.getElementById("orquestra");
+  orquestra.hidden = !rodando;
+  if (rodando) orquestra.querySelector("p").innerHTML = (atual ? `Etapa em execução: <b>${nome(atual)}</b>` : "Iniciando a execução")
+    + `<small>${naExecucao.filter(n => ["ok", "falhou", "nao_rodou"].includes(estado[n])).length} de ${naExecucao.length} etapas finalizadas</small>`;
   if (atual && estado[atual] === "rodando") {
     const g = document.getElementById("no-" + atual);
     const decorrido = formatar((Date.now() - inicioEtapa[atual]) / 1000);
     g.querySelectorAll("text")[2].textContent = decorrido;
     document.querySelector(`#painel-${atual} .dur`).textContent = decorrido;
-    if (batida++ % 5 === 0)
-      for (const a of arestas.filter(a => a.para === atual)) pacote(a, a.externa ? "#8ea6d8" : COR[a.de]);
   }
 }
 const formatar = s => s < 60 ? `${s.toFixed(0)} s` : `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, "0")} s`;
@@ -369,51 +472,52 @@ function tratar(linha) {
     for (const n of Object.keys(dag)) {
       estado[n] = etapas.includes(n) ? "aguardando" : dag[n].opcional ? "opcional" : "pulado";
       delete duracao[n]; delete ultimaLinha[n]; delete progresso[n];
+      if (etapas.includes(n) && testes[n]) { testes[n] = []; mostrarTestes(n); }
       if (etapas.includes(n)) delete resultado[n];  // as puladas seguem mostrando o que já gravaram
     }
     document.getElementById("console").innerHTML = "";
     novas = 0;
     for (const [arquivo, , desenho] of FIGURAS) if (etapas.includes(desenho)) marcarFigura(arquivo, "aguardando");
     rodando = true; t0 = Date.now(); atual = null; naExecucao = etapas;
-    document.getElementById("rodar").disabled = true;
+    selecionar(null);  // o modal fica acima de tudo: fecha para a tela de carregamento aparecer
     document.getElementById("parar").hidden = false;
-    registrar(null, `execução com ${etapas.length} etapas: ${etapas.join(" → ")}`);
+    atualizarBotoes();
+    registrar(null, `Execução iniciada: ${etapas.map(nome).join(" → ")}`);
     contar();
   } else if (linha.startsWith("[fim] ")) {
     rodando = false; atual = null;
     const ok = linha.endsWith(" 0"), parado = linha.endsWith(" parado");
     if (parado) for (const n of naExecucao)
       estado[n] = estado[n] === "rodando" ? "interrompido" : estado[n] === "aguardando" ? "nao_rodou" : estado[n];
-    document.getElementById("relogio").textContent = `${ok ? "✔ concluído" : parado ? "■ parado" : "✖ terminou com falha"} · ${formatar((Date.now() - t0) / 1000)}`;
+    document.getElementById("relogio").textContent = `${ok ? "✔ Concluída" : parado ? "■ Interrompida" : "✖ Concluída com falha"} · ${formatar((Date.now() - t0) / 1000)}`;
     document.getElementById("parar").hidden = true;
     for (const c of document.querySelectorAll(".fig.aguardando")) marcarFigura(c.id.slice(4), "antiga");  // não regravadas
-    atualizarSelecao();
+    atualizarBotoes();
     contar();
-    selecionada = null; mostrarDetalhe(null);
+    carregarVelhas().then(() => { pintar(); mostrarDetalhe(null); if (selecionada) mostrarDetalhe(selecionada); });
   } else if (linha === "[parando]") {
-    registrar(atual, "■ execução interrompida pelo painel", "falhou");
+    registrar(atual, "■ Execução interrompida pelo painel", "falhou");
   } else if (linha.startsWith("[figura] ")) {
     const arquivo = linha.slice(9), f = FIGURAS.find(f => f[0] === arquivo);
     marcarFigura(arquivo, "nova");
-    novas++; contar(); trocarAba("paineis");
-    document.getElementById("fig-" + arquivo)?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    novas++; contar();
     if (f) {
       const p = document.getElementById("painel-" + f[1]);
       p.classList.remove("chegou"); void p.offsetWidth; p.classList.add("chegou");
-      registrar(f[2], `figura gravada: figuras/${arquivo} → painel de ${f[1]}`, "ok");
+      registrar(f[2], `Figura gravada: figuras/${arquivo} (${nome(f[1])})`, "ok");
     }
     return;
   } else if ((m = linha.match(/^\[(\w+)\] (ok|falhou|nao_rodou) \(([\d.]+) s\)$/))) {
     const [, n, st, dur] = m;
     estado[n] = st; duracao[n] = dur; atual = null;
-    registrar(n, `${n}: ${ROTULO[st]} em ${dur} s`, st);
-    if (st === "ok") for (const a of arestas.filter(a => a.de === n)) [0, 250, 500].forEach(t => setTimeout(() => pacote(a, COR[n]), t));
+    if (st === "ok") { ultimaDuracao[n] = Number(dur); delete velhas[n]; }
+    registrar(n, `${nome(n)}: ${ROTULO[st].toLowerCase()} em ${dur.replace(".", ",")} s`, st);
     if (selecionada === n) mostrarDetalhe(n);
   } else if ((m = linha.match(/^\[(\w+)\] (python .*)$/))) {
     const [, n, comando] = m;
     estado[n] = "rodando"; atual = n; inicioEtapa[n] = Date.now();
-    registrar(n, `▶ ${n}: ${comando}`, "etapa");
-    if (!selecionada || estado[selecionada] !== "rodando") { selecionada = n; mostrarDetalhe(n); }
+    registrar(n, `▶ ${nome(n)}: ${comando}`, "etapa");
+    if (selecionada === n) { mostrarDetalhe(n); carregarLog(n); }
   } else if (linha.trim()) {
     if (atual && linha.startsWith("  ")) { ultimaLinha[atual] = linha.trim(); ler(atual, linha.trim()); }
     registrar(atual, linha.replace(/^  /, ""));
@@ -426,8 +530,11 @@ function ler(n, linha) {
   let m;
   const milhar = x => Number(x).toLocaleString("pt-BR");
   if ((m = linha.match(/^fact_trial: (\d+) linhas/))) resultado[n] = `${milhar(m[1])} tentativas`;
-  else if ((m = linha.match(/ (\d+) of (\d+) (PASS|OK|FAIL|ERROR|WARN)/))) progresso[n] = `${m[1]} de ${m[2]} conferidos`;
-  else if ((m = linha.match(/PASS=(\d+) .*TOTAL=(\d+)/))) resultado[n] = `${m[1]}/${m[2]} ok`;
+  else if ((m = linha.match(/ (\d+) of (\d+) (PASS|OK|FAIL|ERROR|WARN) (\S+)/))) {
+    progresso[n] = `${m[1]} de ${m[2]} conferidos`;
+    if (testes[n] && !m[4].startsWith("creat")) { testes[n].push([m[3], m[4]]); mostrarTestes(n); }
+  }
+  else if ((m = linha.match(/PASS=(\d+) .*TOTAL=(\d+)/))) resultado[n] = `${m[1]}/${m[2]} aprovados`;
   else if ((m = linha.match(/^(\d+) embeddings/))) resultado[n] = `${milhar(m[1])} embeddings`;
   else if ((m = linha.match(/EEGNet ([\d.]+)/)) && n === "avaliacao") resultado[n] = `EEGNet ${m[1].replace(".", ",")}`;
   else if ((m = linha.match(/^(A\d\d): treino/)) && n === "treino") progresso[n] = `${m[1]} testada · ${+m[1].slice(1)} de 9`;
@@ -445,22 +552,17 @@ function montarPaineis() {
     const p = document.createElement("div");
     p.className = "painel"; p.id = "painel-" + n;
     p.style.setProperty("--cor", COR[n] || "#8e9bb8");
-    p.innerHTML = `<div class="topo" title="ver a etapa no diagrama"><input type="checkbox" title="incluir na execução">
-      <i class="lampada"></i><b>${n}</b>
+    p.innerHTML = `<div class="topo" title="ações e detalhes da etapa"><i class="lampada"></i><b>${nome(n)}</b>
       <span class="estado"></span><span class="dur"></span></div><div class="kpi"></div><div class="figs"></div>`;
     p.querySelector(".topo").addEventListener("click", () => selecionar(n));
-    const caixa = p.querySelector("input");
-    caixa.addEventListener("click", e => e.stopPropagation());
-    caixa.addEventListener("change", () => { caixa.checked ? selecao.add(n) : selecao.delete(n); atualizarSelecao(); });
-    document.getElementById("apartir").add(new Option(n, n));
     raiz.appendChild(p);
     const figs = p.querySelector(".figs"), minhas = FIGURAS.filter(f => f[1] === n);
     figs.style.setProperty("--linhas", Math.min(2, minhas.length) || 1);  // até 2 figuras por coluna
-    if (!minhas.length) figs.innerHTML = `<div class="semfig">sem figura</div>`;
+    if (!minhas.length) { figs.innerHTML = `<ul class="testes"></ul>`; testes[n] = []; mostrarTestes(n); }
     for (const [arquivo, origem, desenho, titulo] of minhas) {
       const c = document.createElement("div");
       c.className = "fig"; c.id = "fig-" + arquivo;
-      c.innerHTML = `<div class="moldura" data-etapa="${desenho}"><img alt="${titulo}"></div>
+      c.innerHTML = `<div class="moldura" data-etapa="${nome(desenho)}"><img alt="${titulo}"></div>
         <h3>${titulo} <small></small></h3>`;
       c.querySelector("img").onerror = () => c.classList.contains("aguardando") || marcarFigura(arquivo, "ausente");
       c.addEventListener("mouseenter", () => { realce = [origem, desenho]; pintar(); });
@@ -469,13 +571,26 @@ function montarPaineis() {
         if (c.classList.contains("aguardando") || c.classList.contains("ausente")) return;
         const lupa = document.getElementById("lupa");
         lupa.querySelector("img").src = c.querySelector("img").src;
-        lupa.querySelector("figcaption").innerHTML = `<b>${titulo}</b> · ${origem}`;
-        lupa.hidden = false;
+        lupa.querySelector("figcaption").innerHTML = `<b>${titulo}</b> · ${nome(origem)}`;
+        lupa.showModal();
       });
       figs.appendChild(c);
       marcarFigura(arquivo, "antiga");
     }
   }
+}
+
+// a saída das etapas do dbt: cada teste, com o nome encurtado (o completo fica na dica)
+const TIPO_TESTE = { not_null: "Não nulo", unique: "Único", accepted_values: "Valores aceitos", relationships: "Ligação" };
+function mostrarTestes(n) {
+  const lista = document.querySelector(`#painel-${n} .testes`);
+  if (!lista) return;
+  lista.innerHTML = testes[n].length ? testes[n].map(([st, nome]) => {
+    const curto = nome.replace(/^source_/, "").replace(/^(not_null|unique|accepted_values|relationships)_(silver|predictions)_/,
+      (_, tipo) => `${TIPO_TESTE[tipo]} · `).replace(/^(.* · )fact_prediction_+/, "$1");
+    return `<li class="${["PASS", "OK"].includes(st) ? "" : "falhou"}" title="${nome}">${curto}</li>`;
+  }).join("") : `<li class="vazio">Os testes aparecem aqui quando a etapa é executada.</li>`;
+  lista.scrollTop = lista.scrollHeight;
 }
 
 // estado, duração e resultado de cada etapa na última execução, lidos de outputs/execucoes/
@@ -487,34 +602,34 @@ async function ultimaExecucao() {
       const reg = await r.json();
       estado[n] = reg.status;
       if (reg.duracao_s != null) duracao[n] = reg.duracao_s;
+      ultimaDuracao[n] = reg.status === "ok" ? reg.duracao_s : reg.ultima_ok_duracao_s;
       if (!dag[n].opcional) inicios.push(reg.inicio);
     }
     const log = await fetch("/log?etapa=" + n);
     if (log.ok) for (const linha of (await log.text()).split("\n")) ler(n, linha.trim());
   }));
   const d = inicios.sort()[0];
-  if (d) document.getElementById("relogio").textContent = `última execução: ${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`;
+  if (d) document.getElementById("relogio").textContent = `Última execução: ${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`;
+  await carregarVelhas();
+  atualizarBotoes();
   pintar();
 }
+
+// etapas cujas entradas mudaram (sha256) desde a última execução ok; o servidor compara com os registros
+async function carregarVelhas() { velhas = await (await fetch("/desatualizadas")).json(); }
 
 function marcarFigura(arquivo, situacao) {
   const c = document.getElementById("fig-" + arquivo);
   if (!c) return;
   c.className = "fig " + situacao;
-  c.querySelector("small").textContent = { antiga: "", aguardando: "", nova: "gerada agora",
-                                           ausente: "ainda não gerada" }[situacao];
+  c.querySelector("small").textContent = { antiga: "", aguardando: "", nova: "Atualizada",
+                                           ausente: "Não gerada" }[situacao];
   if (situacao === "antiga" || situacao === "nova") c.querySelector("img").src = `/figuras/${arquivo}?t=${Date.now()}`;
 }
 
 function contar() {
   const esperadas = document.querySelectorAll(".fig.aguardando, .fig.nova").length;
-  document.getElementById("contagem").textContent = esperadas ? `· ${novas} de ${esperadas} geradas agora` : "";
-}
-
-function trocarAba(aba) {
-  for (const b of document.querySelectorAll(".abas button")) b.classList.toggle("ativa", b.dataset.aba === aba);
-  document.getElementById("paineis").hidden = aba !== "paineis";
-  document.getElementById("console").hidden = aba !== "console";
+  document.getElementById("contagem").textContent = esperadas ? `· ${novas} de ${esperadas} figuras atualizadas` : "";
 }
 
 async function cartaoResultado() {
@@ -526,91 +641,143 @@ async function cartaoResultado() {
     <div class="resultado">${MODELOS.map(([k, nome, cor]) => `<span>${nome}</span>
       <div class="barra" title="mín. ${virgula(resumo[k].auc.min)} · máx. ${virgula(resumo[k].auc.max)}">
       <span style="width:${resumo[k].auc.mean * 100}%;background:${cor}">${virgula(resumo[k].auc.mean)}</span></div>`).join("")}</div>
-    <p class="desc">tracejado = acaso (0,5) · EEGNet acima do acaso em ${acima.eegnet}/9</p>`;
+    <p class="desc">Linha tracejada: acaso (0,5) · EEGNet acima do acaso em ${acima.eegnet} de 9 pessoas</p>`;
 }
 
 function registrar(etapa, texto, classe = "") {
   const c = document.getElementById("console"), d = document.createElement("div");
   d.className = classe;
-  if (etapa) d.style.borderLeft = `3px solid ${COR[etapa] || "#555"}`, d.style.paddingLeft = "8px";
+  if (etapa) d.style.borderLeft = `3px solid ${COR[etapa] || "#555"}`, d.style.paddingLeft = "8px", d.dataset.etapa = etapa;
   d.textContent = texto;
   c.appendChild(d);
   while (c.children.length > 400) c.firstChild.remove();
   c.scrollTop = c.scrollHeight;
+  if (etapa && etapa === selecionada) {
+    const pre = document.getElementById("m-log");
+    pre.append("\n" + texto);
+    pre.scrollTop = pre.scrollHeight;
+  }
 }
 
 async function mostrarDetalhe(n) {
-  const aside = document.getElementById("detalhe");
   if (!n) {
     const cartao = await cartaoResultado();
-    if (selecionada) return;
-    aside.innerHTML = cartao + `
+    const nomes = Object.keys(velhas);
+    document.getElementById("visao").innerHTML = cartao + (nomes.length ? `<div class="aviso velhas">Desatualizadas (entradas alteradas desde a
+      última execução): ${nomes.map(v => `<a onclick="selecionar('${v}')">${nome(v)}</a>`).join(", ")}</div>` : "") + `
       <div class="legenda">${["aguardando", "rodando", "ok", "falhou", "nao_rodou", "pulado", "opcional"].map(s =>
         `<span><i style="background:${{aguardando: "#2a3858", rodando: "#4c9aff", ok: "#3ecf8e", falhou: "#ff5c6c",
-        nao_rodou: "#ffb547", pulado: "#b38cff", opcional: "#3a4560"}[s]}"></i>${ROTULO[s]}</span>`).join("")}</div>`;
+        nao_rodou: "#ffb547", pulado: "#b38cff", opcional: "#3a4560"}[s]}"></i>${ROTULO[s]}</span>`).join("")}</div>
+      <p class="desc" style="margin-top:14px">Selecione uma etapa para ver resultado, log e ações.</p>`;
     return;
   }
   const e = dag[n], lista = xs => xs.length ? xs.map(x => `<code>${x}</code>`).join("<br>") : "—";
-  const outras = FIGURAS.filter(f => f[2] === n && f[1] !== n).map(f => `${f[3]} <span class="hash">(painel de ${f[1]})</span>`);
-  let html = `<span class="voltar" onclick="selecionada=null;mostrarDetalhe(null);pintar()">← resultado do projeto</span>
-    <h2>${n}</h2><p class="desc">${DESCRICAO[n] || ""}</p><dl>
-    <dt>estado</dt><dd>${ROTULO[estado[n]]}</dd>
-    <dt>comando</dt><dd><code>python ${e.comando.join(" ")}</code></dd>
-    <dt>depende de</dt><dd>${lista(e.depende_de)}</dd>
-    <dt>entradas</dt><dd>${lista([...e.entradas, ...(e.externas || [])])}</dd>
-    <dt>saídas</dt><dd>${lista(e.saidas)}</dd>
-    <dt>figuras</dt><dd>${FIGURAS.filter(f => f[1] === n).map(f => f[3]).join(", ") || "—"}</dd>
-    ${outras.length ? `<dt>desenha também</dt><dd>${outras.join(", ")}</dd>` : ""}</dl>`;
+  const outras = FIGURAS.filter(f => f[2] === n && f[1] !== n).map(f => `${f[3]} <span class="hash">(${nome(f[1])})</span>`);
+  document.getElementById("m-cab").innerHTML = `<h2>${nome(n)} <span class="selo">${ROTULO[estado[n]]}</span>${velhas[n]
+      ? `<span class="selo velha">Desatualizada</span>` : ""}</h2><p class="desc">${DESCRICAO[n] || ""}</p>
+    ${velhas[n] ? `<div class="aviso">Entradas alteradas desde a última execução: ${velhas[n].map(f => `<code>${f}</code>`).join(", ")}.
+      O resultado exibido é anterior à alteração.</div>` : ""}
+    <div class="acoes">${acoes(n)}</div>`;
+  let html = `<dl>
+    <dt>Comando</dt><dd><code>python ${e.comando.join(" ")}</code></dd>
+    <dt>Depende de</dt><dd>${lista(e.depende_de)}</dd>
+    <dt>Entradas</dt><dd>${lista([...e.entradas, ...(e.externas || [])])}</dd>
+    <dt>Saídas</dt><dd>${lista(e.saidas)}</dd>
+    <dt>Figuras</dt><dd>${FIGURAS.filter(f => f[1] === n).map(f => f[3]).join(", ") || "—"}</dd>
+    ${outras.length ? `<dt>Também gera</dt><dd>${outras.join(", ")}</dd>` : ""}</dl>`;
   const resposta = await fetch("/registro?etapa=" + n);
   if (resposta.ok) {
     const r = await resposta.json(), hashes = Object.entries(r.saidas || {});
-    html += `<h2 style="margin-top:18px">Último registro</h2><dl>
-      <dt>status</dt><dd>${r.status}</dd><dt>início</dt><dd>${r.inicio}</dd>
-      <dt>duração</dt><dd>${r.duracao_s ?? "—"} s</dd><dt>commit</dt><dd><code>${r.commit ?? "—"}</code></dd>
-      <dt>semente</dt><dd>${r.semente ?? "—"}</dd></dl>
+    html += `<h3 style="margin:16px 0 8px">Último registro</h3><dl>
+      <dt>Status</dt><dd>${ROTULO[r.status] || r.status}</dd><dt>Início</dt><dd>${(r.inicio || "—").replace("T", " ")}</dd>
+      <dt>Duração</dt><dd>${r.duracao_s != null ? formatar(r.duracao_s) : "—"}</dd><dt>Commit</dt><dd><code>${r.commit ?? "—"}</code></dd>
+      <dt>Semente</dt><dd>${r.semente ?? "—"}</dd></dl>
       ${hashes.length ? `<p class="desc" style="margin:12px 0 4px">${hashes.length} arquivos gravados (sha256):</p>` : ""}
       ${hashes.slice(0, 12).map(([f, h]) => `<div class="hash">${h.slice(7, 19)}… ${f}</div>`).join("")}
       ${hashes.length > 12 ? `<div class="hash">… e mais ${hashes.length - 12}</div>` : ""}`;
   }
-  if (selecionada === n) aside.innerHTML = html;
+  if (selecionada === n) document.getElementById("m-tecnico").innerHTML = html;
 }
 
-// escolha das etapas: predefinições, "a partir de" (a etapa e tudo o que depende dela) e uma caixa por painel
+// o que rodar: a ordem do dicionário do DAG já é topológica, e o orquestrador reordena de qualquer jeito
 const naoOpcionais = () => Object.keys(dag).filter(n => !dag[n].opcional);
-function aPartirDe(inicio) {
+const ordenar = s => Object.keys(dag).filter(n => s.has(n));
+function aPartirDe(inicio) {  // a etapa e tudo o que depende dela (as opcionais só quando são o início)
   const s = new Set([inicio]);
-  for (const n of Object.keys(dag))  // ponytail: a ordem do dicionário já é topológica; ordenar se deixar de ser
-    if (!dag[n].opcional && dag[n].depende_de.some(d => s.has(d))) s.add(n);
-  return s;
+  for (const n of Object.keys(dag)) if (!dag[n].opcional && dag[n].depende_de.some(d => s.has(d))) s.add(n);
+  return ordenar(s);
 }
-const PRESETS = { completa: naoOpcionais, sem_treino: () => naoOpcionais().filter(n => n !== "treino"), nenhuma: () => [] };
-function atualizarSelecao() {
-  const botao = document.getElementById("rodar");
-  botao.textContent = `▶ Rodar ${selecao.size} ${selecao.size === 1 ? "etapa" : "etapas"}`;
-  botao.disabled = rodando || !selecao.size;
-  pintar();
+function ateEsta(fim) {  // a etapa e tudo o que ela precisa antes
+  const s = new Set(), visitar = n => { s.add(n); dag[n].depende_de.forEach(visitar); };
+  visitar(fim);
+  return ordenar(s);
 }
-for (const b of document.querySelectorAll("[data-preset]"))
-  b.addEventListener("click", () => { selecao = new Set(PRESETS[b.dataset.preset]()); atualizarSelecao(); });
-document.getElementById("apartir").addEventListener("change", e => {
-  if (e.target.value) { selecao = aPartirDe(e.target.value); atualizarSelecao(); }
-  e.target.value = "";
-});
-document.getElementById("rodar").addEventListener("click", async () => {
-  const etapas = Object.keys(dag).filter(n => selecao.has(n));
-  const longas = { treino: "treino (~1 h)", robustez: "robustez (~3,5 h)" };
-  const aviso = etapas.filter(n => longas[n]).map(n => longas[n]);
-  if (aviso.length && !confirm(`Inclui ${aviso.join(" e ")}. Continuar?`)) return;
+function estimar(etapas) {  // pela duração da última execução ok de cada etapa
+  if (etapas.some(n => ultimaDuracao[n] == null)) return "";
+  const t = etapas.reduce((soma, n) => soma + ultimaDuracao[n], 0);
+  return t < 60 ? `~${Math.round(t)} s` : t < 3600 ? `~${Math.round(t / 60)} min`
+    : `~${Math.floor(t / 3600)} h ${String(Math.round(t % 3600 / 60)).padStart(2, "0")}`;
+}
+function botao(rotulo, etapas, classe = "leve") {
+  const lista = JSON.stringify(etapas).replaceAll('"', "&quot;");
+  return `<button class="${classe}" ${rodando ? "disabled" : ""} onclick="rodarEtapas(${lista})" title="${etapas.map(nome).join(" → ")}">
+    <span>${rotulo}</span><small>${etapas.length} ${etapas.length === 1 ? "etapa" : "etapas"} · ${estimar(etapas) || "?"}</small></button>`;
+}
+function acoes(n) {
+  if (rodando) return `<p class="desc">Execução em andamento. Ações indisponíveis até o término ou a interrupção.</p>`;
+  const so = [n], depois = aPartirDe(n), antes = ateEsta(n), igual = (a, b) => a.join() === b.join();
+  const refazer = ["falhou", "interrompido", "nao_rodou"].includes(estado[n]);
+  const propagar = velhas[n] && !igual(depois, so);  // desatualizada com dependentes: refazer também o que vem depois
+  return [
+    refazer && botao("↻ Reexecutar a partir desta etapa", depois, ""),
+    !(refazer && igual(depois, so)) && botao("▶ Executar esta etapa", so, refazer || propagar ? "leve" : ""),
+    !igual(depois, so) && !refazer && botao("▶ Executar a partir desta etapa", depois, propagar ? "" : "leve"),
+    !igual(antes, so) && botao("▶ Executar até esta etapa", antes),
+  ].filter(Boolean).join("");
+}
+async function rodarEtapas(etapas) {
+  const t = etapas.reduce((soma, n) => soma + (ultimaDuracao[n] || 0), 0);
+  if (t > 900 && !confirm(`Executar ${etapas.map(nome).join(" → ")}?\nDuração estimada (última execução): ${estimar(etapas)}.`)) return;
   const r = await fetch(`/rodar?etapas=${etapas.join(",")}`, { method: "POST" });
-  if (!r.ok) alert((await r.json()).erro || "não foi possível iniciar");
-});
+  if (!r.ok) alert((await r.json()).erro || "Falha ao iniciar a execução.");
+}
+function atualizarBotoes() {
+  const tudo = naoOpcionais(), semTreino = tudo.filter(n => n !== "treino");
+  for (const [id, etapas, rotulo] of [["tudo", tudo, "Executar pipeline completo"], ["semtreino", semTreino, "Executar sem treino"]]) {
+    const b = document.getElementById(id);
+    b.innerHTML = `▶ ${rotulo} <small>${estimar(etapas)}</small>`;
+    b.title = etapas.map(nome).join(" → ");
+    b.disabled = rodando;
+    b.onclick = () => rodarEtapas(etapas);
+  }
+  if (selecionada) mostrarDetalhe(selecionada);
+}
 document.getElementById("parar").addEventListener("click", async () => {
-  if (confirm("Parar agora? A etapa em andamento é interrompida e pode deixar saídas pela metade."))
+  if (confirm("Interromper a execução? A etapa em andamento será encerrada e suas saídas podem ficar incompletas."))
     await fetch("/parar", { method: "POST" });
 });
-for (const b of document.querySelectorAll(".abas button")) b.addEventListener("click", () => trocarAba(b.dataset.aba));
-document.getElementById("lupa").addEventListener("click", e => { e.currentTarget.hidden = true; });
-document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("lupa").hidden = true; });
+const modal = document.getElementById("modal");
+modal.addEventListener("close", () => { if (!modal.open && selecionada) selecionar(null); });  // Esc, ✕ ou clique fora
+modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
+modal.querySelector(".fechar").addEventListener("click", () => modal.close());
+document.getElementById("lupa").addEventListener("click", e => e.currentTarget.close());
+function abrirFonte(f) {
+  const [titulo, desc, itens] = FONTES[f], d = document.getElementById("fonte");
+  d.querySelector("div").innerHTML = `<h2>${titulo}</h2><p class="desc">${desc}</p>
+    <dl>${itens.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  d.showModal();
+}
+const janelaFonte = document.getElementById("fonte");
+janelaFonte.querySelector(".fechar").addEventListener("click", () => janelaFonte.close());
+janelaFonte.addEventListener("click", e => { if (e.target === janelaFonte) janelaFonte.close(); });
+function lateral(oculta) {  // a escolha fica salva no navegador
+  document.body.classList.toggle("sem-lateral", oculta);
+  const b = document.getElementById("lateral"), rotulo = oculta ? "Exibir painel lateral" : "Ocultar painel lateral";
+  b.title = rotulo; b.setAttribute("aria-label", rotulo);
+  localStorage.setItem("sem-lateral", oculta ? "1" : "");
+}
+document.getElementById("lateral").addEventListener("click", () => lateral(!document.body.classList.contains("sem-lateral")));
+lateral(!!localStorage.getItem("sem-lateral"));
 iniciar();
 </script>
 </body>

@@ -1,19 +1,19 @@
 {
   "etapa": "origem_do_sinal",
   "status": "ok",
-  "inicio": "2026-12-01T00:50:27",
-  "duracao_s": 85.9,
-  "comando": "python -m src.origem_do_sinal",
+  "inicio": "2026-12-01T14:43:19",
+  "duracao_s": 106.0,
+  "comando": "python -m pipeline.origem_do_sinal",
   "depende_de": [
     "embeddings"
   ],
   "entradas": {
-    "src/origem_do_sinal.py": "sha256:be91a4b042e8b08bbdbb783b491f90599cd3b8c2b7484eab5c992dd104384e8c",
-    "src/evaluate.py": "sha256:0cfffb833ceb1eb72cb442371ff8097af6a950410df77225ebef3f024d8f7942",
-    "src/embed.py": "sha256:c8c4df23b782d49f1f320dab4dd631b0c39e490b43aeb5b370613d36949a4564",
-    "src/train.py": "sha256:f760d48279c18a4abf7bffc7e94c0edfa27b2211b8f203ec0c141c6640e3c6ed",
-    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
-    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "pipeline/origem_do_sinal.py": "sha256:705557b5cbbdca47b6e84638aab9a56b8de2d9afc42b9e6b31d256e58df5cf7b",
+    "pipeline/avaliacao.py": "sha256:e7f34cc05e588f43452d9b6a59140daad00e3f37bcaf4783a42ec44e327e16fb",
+    "pipeline/embeddings.py": "sha256:f11d181895a5f94bb556398af27482d51ba0136e454c6deab3f60074463ad075",
+    "pipeline/treino.py": "sha256:f56400c9131613035f2b946026eccb6d92e32cbe55d6332c66d79f6a98f430c9",
+    "pipeline/amostras.py": "sha256:a8df337c07ff75c8ec62cdb3178d8f8af929653d764b334229645033ec2a6ee7",
+    "pipeline/ingestao.py": "sha256:5fed6fb58d830a2232ae2904d399fd45c68584a94a65262261f90a78b479c915",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0",
     "data/embeddings/embedding_vectors.parquet": "sha256:b96b9c5b083470239546aab69430b954314ccd7abc58c2d37ea324dcee5a8dab"
   },
@@ -25,7 +25,7 @@
     "figuras/origem_do_sinal.png": "sha256:824b84b4f9b0ea110c698ed840cc7bb11787057b075dad521abfeb4ff0326644"
   },
   "semente": null,
-  "commit": "f123b36+alteracoes",
+  "commit": "ada5c94",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

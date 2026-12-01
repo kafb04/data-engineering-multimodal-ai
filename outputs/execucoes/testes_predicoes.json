@@ -1,8 +1,8 @@
 {
   "etapa": "testes_predicoes",
   "status": "ok",
-  "inicio": "2026-12-01T10:47:21",
-  "duracao_s": 5.7,
+  "inicio": "2026-12-01T14:43:10",
+  "duracao_s": 9.3,
   "comando": "python -m dbt.cli.main test --select source:predictions --project-dir dbt --profiles-dir dbt",
   "depende_de": [
     "treino"
@@ -17,7 +17,7 @@
   "entradas_externas": [],
   "saidas": {},
   "semente": null,
-  "commit": "e338257+alteracoes",
+  "commit": "ada5c94",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

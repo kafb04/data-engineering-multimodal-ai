@@ -1,16 +1,16 @@
 {
   "etapa": "treino",
   "status": "ok",
-  "inicio": "2026-11-26T00:27:48",
-  "duracao_s": 3835.8,
-  "comando": "python -m src.train",
+  "inicio": "2026-12-01T14:01:05",
+  "duracao_s": 2337.3,
+  "comando": "python -m pipeline.treino",
   "depende_de": [
     "qualidade"
   ],
   "entradas": {
-    "src/train.py": "sha256:f760d48279c18a4abf7bffc7e94c0edfa27b2211b8f203ec0c141c6640e3c6ed",
-    "src/samples.py": "sha256:6f7b1337b73fd21c13a43e7db15f7143e1e122e6bb5571e56fa8b1c25f58e768",
-    "src/ingest.py": "sha256:9565911a2b0565d4155842e61aca03f05266194a0d1848f57c6640c697cf7232",
+    "pipeline/treino.py": "sha256:f56400c9131613035f2b946026eccb6d92e32cbe55d6332c66d79f6a98f430c9",
+    "pipeline/amostras.py": "sha256:a8df337c07ff75c8ec62cdb3178d8f8af929653d764b334229645033ec2a6ee7",
+    "pipeline/ingestao.py": "sha256:5fed6fb58d830a2232ae2904d399fd45c68584a94a65262261f90a78b479c915",
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
   },
   "entradas_externas": [
@@ -30,7 +30,7 @@
     "data/predictions/training_history.parquet": "sha256:a48d60c87449420972d7030ed3375f5dbc0c765d3e38bef237b2ccaa9e3afca8"
   },
   "semente": 42,
-  "commit": "a999285+alteracoes",
+  "commit": "ada5c94",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

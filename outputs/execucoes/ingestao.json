@@ -1,8 +1,8 @@
 {
   "etapa": "ingestao",
   "status": "ok",
-  "inicio": "2026-12-01T10:44:11",
-  "duracao_s": 44.6,
+  "inicio": "2026-12-01T14:00:16",
+  "duracao_s": 38.0,
   "comando": "python -m pipeline.ingestao",
   "depende_de": [],
   "entradas": {
@@ -20,7 +20,7 @@
     "data/processed/fact_trial.parquet": "sha256:1647f7ddf2a2d47004cf767906435f9a139cf91f9d84a5e934de01539ef2a5f0"
   },
   "semente": null,
-  "commit": "e338257+alteracoes",
+  "commit": "ada5c94",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }

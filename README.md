@@ -27,7 +27,7 @@ uv run python run_pipeline.py       # roda tudo, do download dos dados às figur
 | Sistema | Windows 11 (onde foi testado). Só precisa do [uv](https://docs.astral.sh/uv/); sem Docker |
 | Hardware | só CPU (sem placa de vídeo) |
 | Internet | na primeira execução: ~750 MB de sinal (MOABB, em `~/mne_data`) e os pesos do CBraMod (Hugging Face) |
-| Tempo | cerca de 1 h em um computador comum (o treino leva de 47 a 64 min), mais o download na primeira vez |
+| Tempo | de 45 min a 1 h 10 min em um computador comum (o treino leva de 39 a 64 min), mais o download na primeira vez |
 
 **Sem rodar nada**, os resultados já estão no repositório: modelos treinados (`models/`), predições
 e tabelas (`data/`), números ([`outputs/metricas.json`](outputs/metricas.json)), figuras
@@ -542,32 +542,25 @@ servidor de teste (falhas, saídas, etapas opcionais, grafo válido) e os númer
 
 ### Registro de uma execução completa
 
-Execução do zero em 26/11/2026 (Windows 11, Python 3.12.13, só CPU), com `data/`, `models/`,
-`figuras/` e `outputs/metricas.json` apagados antes (o sinal e os pesos do CBraMod já estavam no
-cache; os resultados da etapa opcional `robustez` foram mantidos). Os registros dessa execução
-estão no commit `5401d3a`:
+Execução completa pelo Prefect em 01/12/2026, no commit `ada5c94` (Windows 11, Python 3.12.13, só
+CPU), com `uv run python run_pipeline.py`: as 7 etapas padrão em 45 min 11 s.
 
 | etapa | status | início | duração |
 |---|---|---|---|
-| `ingestao` | ok | 00:26:26 | 1 min 11 s |
-| `qualidade` | ok | 00:27:37 | 11 s |
-| `treino` | ok | 00:27:48 | 1 h 03 min 56 s |
-| `embeddings` | ok | 01:31:44 | 3 min 32 s |
-| `testes_predicoes` | ok | 01:35:17 | 10 s |
-| `avaliacao` | ok | 01:35:26 | 29 s |
+| `ingestao` | ok | 14:00:16 | 38 s |
+| `qualidade` | ok | 14:00:54 | 11 s |
+| `treino` | ok | 14:01:05 | 38 min 57 s |
+| `embeddings` | ok | 14:40:03 | 3 min 7 s |
+| `testes_predicoes` | ok | 14:43:10 | 9 s |
+| `origem_do_sinal` | ok | 14:43:19 | 1 min 46 s |
+| `avaliacao` | ok | 14:45:06 | 22 s |
 | `robustez` (opcional, rodada à parte em 25/11) | ok | 20:14:31 | 3 h 31 min 38 s |
 
-**Reproduziu as execuções anteriores byte a byte:** as predições, os modelos, `metricas.json` e as
-figuras saíram idênticos aos da execução de 25/11. O campo `commit` dos registros diz
-`a999285+alteracoes`: o código rodado ainda não estava em um commit.
-
-**Reexecuções depois dela:** `embeddings` e `avaliacao` (30/11 e 01/12), depois da regra que barra
-cópias e da revisão do código, e `qualidade` e `testes_predicoes` (01/12), depois que
-`dbt/dbt_project.yml` entrou nas entradas. As saídas saíram idênticas byte a byte. Os registros em
-[`outputs/execucoes/`](outputs/execucoes/) são os dessas reexecuções, e os de `ingestao`, `treino`
-e `robustez` continuam os da tabela acima. No painel, `robustez` aparece desatualizada porque
-importa de `pipeline/avaliacao.py`, que mudou; o que ela usa de lá não mudou. A etapa
-`origem_do_sinal` foi criada e rodada em 01/12 (1 min 26 s).
+**Reproduziu as execuções anteriores byte a byte:** dados, modelos, predições, embeddings,
+`metricas.json`, `origem_do_sinal.json` e as figuras saíram idênticos aos versionados; só os
+registros de [`outputs/execucoes/`](outputs/execucoes/) mudaram. A execução do zero de 26/11, com
+`data/`, `models/` e `figuras/` apagados antes, também reproduziu as saídas; os registros dela estão
+no commit `5401d3a`.
 
 **Teste de falha:** `test_falha_bloqueia_so_as_dependentes` mostra a etapa com erro como `falhou`,
 a dependente como `nao_rodou` e a independente rodando.
@@ -637,5 +630,5 @@ Os números vêm de [`outputs/metricas.json`](outputs/metricas.json) e
 - **Byte a byte só no mesmo ambiente.** Outra biblioteca, sistema ou processador pode mudar as
   últimas casas dos pesos; por isso modelos, predições e registros ficam no repositório.
 - **Dados fora do repositório** (licença): a reprodução depende do MOABB e do Hugging Face.
-- **Sem modo de amostra e sem paralelismo:** o treino leva ~1 h em CPU; rodar `treino` e
+- **Sem modo de amostra e sem paralelismo:** o treino leva de 39 a 64 min em CPU; rodar `treino` e
   `embeddings` em paralelo pouparia ~3 min, mas o painel acompanha uma etapa por vez.

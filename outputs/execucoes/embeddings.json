@@ -1,8 +1,8 @@
 {
   "etapa": "embeddings",
   "status": "ok",
-  "inicio": "2026-12-01T10:45:03",
-  "duracao_s": 138.1,
+  "inicio": "2026-12-01T14:40:03",
+  "duracao_s": 187.0,
   "comando": "python -m pipeline.embeddings",
   "depende_de": [
     "qualidade"
@@ -24,7 +24,7 @@
     "figuras/pares_vizinhos.png": "sha256:36a2ffd6ea8d12aaf3d21c2594a0685fc140cc02a122988c9fad41827d84c49d"
   },
   "semente": 42,
-  "commit": "e338257+alteracoes",
+  "commit": "ada5c94",
   "python": "3.12.13",
   "sistema": "Windows-11-10.0.26200-SP0"
 }
